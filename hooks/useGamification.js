@@ -9,6 +9,7 @@ import {
   collection,
   query,
   where,
+  getDoc,
   getDocs,
   doc,
   setDoc,
@@ -146,13 +147,46 @@ export function useGamification() {
           gamificationStatsId(currentUser.uid)
         );
 
-        let points = stats.points;
-        let totalFastingDays = stats.totalFastingDays;
-        let earlyBirds = stats.earlyBirds;
-        let membersBuzzed = stats.membersBuzzed;
-        let sunnahFasts = stats.sunnahFasts;
-        const knowledgeCount = stats.knowledgeCount || 0;
-        const badgeSet = new Set(stats.badges);
+        // Read the stored counters first. The hook's `stats` snapshot can still
+        // hold EMPTY_STATS here — first launch, an offline session, or a tap
+        // that lands before the Firestore listener delivers — and comparing the
+        // earned badges against an empty list makes every badge the user
+        // already owns look brand new. That is why milestones crossed months
+        // ago were notified again whenever a new one was reached.
+        //
+        // The document is the source of truth. When it cannot be read we fall
+        // back to the snapshot, but only trust it if it actually knows about
+        // badges; otherwise no badge notification is sent at all (missing one
+        // notice beats re-notifying the whole ladder).
+        let stored = null;
+        try {
+          const snap = await getDoc(docRef);
+          if (snap.exists()) {
+            const data = snap.data();
+            stored = {
+              points: data.points || 0,
+              totalFastingDays: data.total_fasting_days || 0,
+              earlyBirds: data.early_birds || 0,
+              membersBuzzed: data.members_buzzed || 0,
+              sunnahFasts: data.sunnah_fasts || 0,
+              knowledgeCount: data.knowledge_count || 0,
+              badges: data.badges || [],
+            };
+          }
+        } catch (readError) {
+          console.warn("Could not read gamification stats; using the snapshot:", readError?.message);
+        }
+
+        const base = stored || stats;
+        const badgesKnown = stored !== null || (Array.isArray(stats.badges) && stats.badges.length > 0);
+
+        let points = base.points;
+        let totalFastingDays = base.totalFastingDays;
+        let earlyBirds = base.earlyBirds;
+        let membersBuzzed = base.membersBuzzed;
+        let sunnahFasts = base.sunnahFasts;
+        const knowledgeCount = base.knowledgeCount || 0;
+        const badgeSet = new Set(base.badges || []);
 
         // Fasting days and early birds are DERIVED from the wake-up logs, not
         // incremented blind.
@@ -198,8 +232,11 @@ export function useGamification() {
         points = calculated.points;
         const allBadgesList = Array.from(new Set([...Array.from(badgeSet), ...calculated.badges]));
 
-        // Track newly earned badges
-        const newBadges = calculated.badges.filter(badgeId => !badgeSet.has(badgeId));
+        // Track newly earned badges. Only meaningful when the stored badge
+        // list is known — see the read above.
+        const newBadges = badgesKnown
+          ? calculated.badges.filter(badgeId => !badgeSet.has(badgeId))
+          : [];
 
         // Record milestone achievements for each new badge
         for (const badgeId of newBadges) {

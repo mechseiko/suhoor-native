@@ -31,6 +31,28 @@ import java.util.Date
  */
 class AlarmActivity : AppCompatActivity() {
 
+    companion object {
+        private var liveInstance: java.lang.ref.WeakReference<AlarmActivity>? = null
+
+        /**
+         * Closes the native alarm screen if it is still up.
+         *
+         * Called when MainActivity comes to the foreground. At that point the
+         * React overlay renders the real dismissal screen (clock + PIN), so
+         * leaving the native one behind showed the user two different alarm
+         * screens for one alarm: this one while locked, the app's own after
+         * unlocking.
+         */
+        fun finishIfShowing() {
+            val activity = liveInstance?.get() ?: return
+            try {
+                if (!activity.isFinishing) activity.finish()
+            } catch (e: Exception) {
+                android.util.Log.w("AlarmActivity", "Could not finish: ${e.message}")
+            }
+        }
+    }
+
     private var mediaPlayer: MediaPlayer? = null
     private var vibrator: Vibrator? = null
     private var alarmData: AlarmData? = null
@@ -40,6 +62,7 @@ class AlarmActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        liveInstance = java.lang.ref.WeakReference(this)
 
         // Set up full-screen flags to wake device and show on lock screen
         setupFullScreenFlags()
@@ -103,6 +126,7 @@ class AlarmActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        liveInstance = null
         stopAlarmSound()
         stopVibration()
         releaseWakeLock()
@@ -166,15 +190,12 @@ class AlarmActivity : AppCompatActivity() {
             else -> getString(R.string.alarm_type_default)
         }
 
-        // For remote buzz, display who is buzzing if available in alarm data
-        // AlarmData can be extended to include fromUserName and groupName
-        if (alarmData?.type == "remote_buzz") {
-            timeTextView?.text = "Tap to enter PIN and dismiss"
-        } else {
-            timeTextView?.text = alarmData?.let { Date(it.triggerTime).toString() } ?: "Now"
-        }
-
-        timeTextView?.text = alarmData?.let { Date(it.triggerTime).toString() } ?: "Now"
+        // The clock, not `Date.toString()`. That produced
+        // "Sat Nov 29 03:24:00 GMT+01:00 2026", wrapped onto three lines and
+        // pushed this centred layout off the top and bottom of the screen. It
+        // also made this screen look like a different alarm from the app's own
+        // overlay, which shows the same time as HH:mm.
+        timeTextView?.text = timeClockText()
 
         enterPinButton?.setOnClickListener {
             openAppForPin()
@@ -182,6 +203,16 @@ class AlarmActivity : AppCompatActivity() {
 
         alarmRoot?.setOnClickListener {
             openAppForPin()
+        }
+    }
+
+    /** The alarm time as HH:mm, matching the app's overlay. */
+    private fun timeClockText(): String {
+        val whenMs = alarmData?.triggerTime ?: System.currentTimeMillis()
+        return try {
+            android.text.format.DateFormat.format("HH:mm", whenMs).toString()
+        } catch (e: Exception) {
+            ""
         }
     }
 

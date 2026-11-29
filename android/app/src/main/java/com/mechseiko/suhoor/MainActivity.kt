@@ -24,6 +24,20 @@ class MainActivity : ReactActivity() {
   }
 
   /**
+   * The app is now in front, so its own alarm overlay is the screen the user
+   * sees. Close the native alarm activity if it is still up — one alarm must
+   * show one dismissal screen, not one before unlocking and another after.
+   */
+  override fun onResume() {
+    super.onResume()
+    try {
+      com.mechseiko.suhoor.alarm.AlarmActivity.finishIfShowing()
+    } catch (e: Exception) {
+      // Never let this break the activity lifecycle.
+    }
+  }
+
+  /**
    * The alarm screen ("Enter PIN") and the alarm notification both open this
    * activity with `alarm_trigger`. Park it for JS to consume so AlarmOverlay
    * can request the PIN while the alarm is still ringing.
