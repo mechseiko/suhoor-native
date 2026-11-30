@@ -915,6 +915,8 @@ export const en = {
   "home.deviceCheck_overlayDesc": "Android will not let the alarm screen open while another app is in front, so a ringing alarm has no PIN screen to stop it.",
   "home.deviceCheck_volumeTitle": "Alarm volume is low",
   "home.deviceCheck_volumeDesc": "Your alarm plays on the alarm slider, which is separate from media volume. Raise it so the alarm can wake you.",
+  "home.deviceCheck_dndAccessTitle": "Let the alarm override Do Not Disturb",
+  "home.deviceCheck_dndAccessDesc": "Without this access Android refuses to raise the volume while Do Not Disturb is on, so the alarm can ring quietly. Allow Suhoor in Do Not Disturb access.",
 
   "auth.providerPasswordOnly": "This email is registered with a password. Sign in with your email and password instead.",
   "auth.providerGoogleOnly": "This email is registered with Google. Sign in with Google instead.",

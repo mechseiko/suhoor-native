@@ -203,6 +203,45 @@ class AlarmBridgeModule(reactContext: ReactApplicationContext) : ReactContextBas
         }
     }
 
+    /**
+     * Whether the app may change Do Not Disturb.
+     *
+     * This is the permission that makes the difference between "the alarm rings
+     * quietly somewhere behind a DND filter" and "the alarm actually takes over
+     * the phone": without it Android refuses volume changes while DND applies,
+     * and the channel's bypassDnd is ignored. It is granted on a system page the
+     * app cannot open by itself asking politely — the user must toggle it.
+     */
+    @ReactMethod
+    fun hasDndAccess(promise: Promise) {
+        try {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+                promise.resolve(true)
+                return
+            }
+            val notificationManager =
+                reactApplicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+            promise.resolve(notificationManager.isNotificationPolicyAccessGranted)
+        } catch (e: Exception) {
+            promise.reject("DND_ACCESS_ERROR", e.message, e)
+        }
+    }
+
+    @ReactMethod
+    fun openDndAccessSettings(promise: Promise) {
+        try {
+            val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+            } else {
+                Intent(Settings.ACTION_SOUND_SETTINGS)
+            }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            reactApplicationContext.startActivity(intent)
+            promise.resolve(true)
+        } catch (e: Exception) {
+            promise.reject("DND_ACCESS_ERROR", e.message, e)
+        }
+    }
+
     @ReactMethod
     fun openBatteryOptimizationSettings(promise: Promise) {
         try {

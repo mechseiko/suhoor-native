@@ -37,6 +37,7 @@ const ISSUE_ICONS = {
   exact: 'alarm-outline',
   fullscreen: 'expand-outline',
   notifications: 'notifications-off-outline',
+  dndAccess: 'shield-checkmark-outline',
 };
 
 export const AlarmReliabilityCard = () => {
@@ -102,6 +103,16 @@ export const AlarmReliabilityCard = () => {
       }
     } catch (e) {}
 
+    // Do Not Disturb control. Without it Android refuses the volume change at
+    // ring time when the phone is in DND, so the alarm plays at whatever level
+    // the phone was left at — the one case the app cannot fix by itself.
+    try {
+      if (Platform.OS === 'android' && bridge?.hasDndAccess) {
+        const granted = await bridge.hasDndAccess();
+        if (granted === false) found.push('dndAccess');
+      }
+    } catch (e) {}
+
     setIssues(found);
   }, []);
 
@@ -158,6 +169,15 @@ export const AlarmReliabilityCard = () => {
         } catch (inner) {
           Linking.openSettings().catch(() => {});
         }
+      }
+      return;
+    }
+
+    if (issue === 'dndAccess' && bridge?.openDndAccessSettings) {
+      try {
+        await bridge.openDndAccessSettings();
+      } catch (e) {
+        Linking.openSettings().catch(() => {});
       }
       return;
     }

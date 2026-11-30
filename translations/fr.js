@@ -915,6 +915,8 @@ export const fr = {
   "home.deviceCheck_overlayDesc": "Android n'ouvrira pas l'écran d'alarme tant qu'une autre appli est au premier plan : une alarme qui sonne n'aura aucun écran pour l'arrêter.",
   "home.deviceCheck_volumeTitle": "Le volume de l'alarme est bas",
   "home.deviceCheck_volumeDesc": "Votre alarme utilise le curseur « alarme », distinct du volume multimédia. Augmentez-le pour être réveillé.",
+  "home.deviceCheck_dndAccessTitle": "Autorisez l'alarme à passer outre Ne pas déranger",
+  "home.deviceCheck_dndAccessDesc": "Sans cet accès, Android refuse d'augmenter le volume quand Ne pas déranger est actif, et l'alarme peut sonner faible. Autorisez Suhoor dans l'accès à Ne pas déranger.",
   "home.deviceCheck_exactTitle": "Alarmes et rappels est désactivé",
   "home.deviceCheck_exactDesc": "Suhoor ne peut pas programmer une alarme exacte ; aucune alarme ne sonnera.",
   "home.deviceCheck_fullscreenTitle": "Les alarmes plein écran sont désactivées",

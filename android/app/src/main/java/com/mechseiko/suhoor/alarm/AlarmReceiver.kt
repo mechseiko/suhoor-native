@@ -177,28 +177,19 @@ class AlarmReceiver : BroadcastReceiver() {
     /**
      * Create full-screen intent for the alarm
      */
+    /**
+     * Full-screen intent → the app itself, not a second alarm screen.
+     *
+     * This used to launch AlarmActivity, so the user got two dismissal screens
+     * for one alarm: the native one while locked, then the app's own overlay
+     * after unlocking. The app's overlay is the real one (clock + PIN), so the
+     * FSI now opens MainActivity with `alarm_trigger`, exactly like the
+     * notification's content intent. One alarm, one screen, from lock screen to
+     * PIN — and MainActivity already applies the showWhenLocked/turnScreenOn
+     * flags for this launch.
+     */
     private fun createFullScreenIntent(context: Context, alarmData: AlarmData): android.app.PendingIntent {
-        val gson = Gson()
-        val alarmDataJson = gson.toJson(alarmData)
-        
-        val intent = Intent(context, AlarmActivity::class.java).apply {
-            putExtra("alarm_id", alarmData.id)
-            putExtra("alarm_data", alarmDataJson)
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK
-        }
-
-        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
-        } else {
-            android.app.PendingIntent.FLAG_UPDATE_CURRENT
-        }
-
-        return android.app.PendingIntent.getActivity(
-            context,
-            alarmData.id.hashCode(),
-            intent,
-            flags
-        )
+        return createMainActivityPendingIntent(context, alarmData)
     }
 
     /**

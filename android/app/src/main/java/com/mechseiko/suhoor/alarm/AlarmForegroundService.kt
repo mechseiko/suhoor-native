@@ -105,6 +105,8 @@ class AlarmForegroundService : Service() {
                 releaseWakeLock()
                 // The alarm is over, so give the user's volume back.
                 WakeWindowBoost.restore(this)
+                // ...and their Do Not Disturb, if we lifted it.
+                DndOverride.restore(this)
                 stopForeground(true)
                 isRunning = false
                 stopSelf()
@@ -258,6 +260,12 @@ class AlarmForegroundService : Service() {
             // Force STREAM_ALARM to its maximum so the alarm is loud even when
             // the user left the alarm slider low.
             //
+            // Before any of that, if the app may change Do Not Disturb, clear
+            // the filter for the duration of the ring. This is the case that
+            // made "the alarm refused to raise the volume": Android rejects
+            // setStreamVolume while a DND restriction applies, so the ring
+            // stayed at whatever level the phone was left at.
+            DndOverride.clearForAlarm(this)
             // In its own try/catch on purpose: setStreamVolume throws
             // SecurityException on some builds when the change would trip a Do
             // Not Disturb restriction, and this used to be inside the same try

@@ -914,6 +914,8 @@ export const tr = {
   "home.deviceCheck_overlayDesc": "Başka bir uygulama öndeyken Android alarm ekranını açmaz; bu yüzden çalan alarmı durduracak bir ekran olmaz.",
   "home.deviceCheck_volumeTitle": "Alarm sesi düşük",
   "home.deviceCheck_volumeDesc": "Alarmınız, medya sesinden ayrı olan alarm ses düzeyinde çalar. Sizi uyandırabilmesi için yükseltin.",
+  "home.deviceCheck_dndAccessTitle": "Alarmın Rahatsız Etmeyin'i aşmasına izin ver",
+  "home.deviceCheck_dndAccessDesc": "Bu izin olmadan Android, Rahatsız Etmeyin açıkken sesi yükseltmeyi reddeder ve alarm kısık çalabilir. Rahatsız Etmeyin erişiminde Suhoor'a izin verin.",
   "home.deviceCheck_exactTitle": "Alarmlar ve hatırlatıcılar kapalı",
   "home.deviceCheck_exactDesc": "Suhoor kesin bir alarm planlayamıyor; hiçbir alarm çalmayacak.",
   "home.deviceCheck_fullscreenTitle": "Tam ekran alarmlar kapalı",
