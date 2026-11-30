@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, Platform, Alert, Linking } from 'react-native';
+import { View, StyleSheet, Platform, Alert, Linking, NativeModules } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Text, Button } from './ui';
 import { useTheme } from '../context/ThemeContext';
@@ -166,10 +166,31 @@ export const AudioModeWarning = () => {
     await AsyncStorage.setItem('suhoor_audio_warning_dismissed_time', Date.now().toString());
   };
 
-  const handleOpenSettings = () => {
-    Linking.openSettings().catch(() => {
-      Alert.alert(t('common.error'), t('common.settingsError'));
-    });
+  /**
+   * Sound settings, not the app's settings page.
+   *
+   * Silent mode and Do Not Disturb are only reachable from the system sound
+   * page; the app's own settings page has neither, which made this button look
+   * broken. Native bridge first (it opens the exact page), then the intent, then
+   * the app settings only as a last resort.
+   */
+  const handleOpenSettings = async () => {
+    const bridge = NativeModules?.AlarmBridge;
+    try {
+      if (bridge?.openSoundSettings) {
+        await bridge.openSoundSettings();
+        return;
+      }
+      await Linking.sendIntent('android.settings.SOUND_SETTINGS');
+    } catch (e) {
+      try {
+        await Linking.sendIntent('android.settings.SOUND_SETTINGS');
+      } catch (inner) {
+        Linking.openSettings().catch(() => {
+          Alert.alert(t('common.error'), t('common.settingsError'));
+        });
+      }
+    }
   };
 
   if (!showWarning || Platform.OS !== 'android') return null;
