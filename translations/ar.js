@@ -927,6 +927,7 @@ export const ar = {
   "auth.accountConflict": "هذا البريد لديه حساب سحور بالفعل. سجّل الدخول بالطريقة التي أنشأته بها.",
   "auth.invalidCredentialsGoogleHint": "البريد أو كلمة المرور غير صحيحة. إذا سجّلت باستخدام Google، استخدم \"تسجيل الدخول باستخدام Google\".",
   "milestones.newBadge": "تم فتح شارة جديدة!",
+  "milestones.newLevelMessage": "???? ??? ??????? {{level}}. ????? ??????????? ?????.",
   "groups.makeAdminConfirmSelected": "إضافة {{name}} كمسؤول لهذه المجموعة؟ سيتمكن من تعديل معلومات المجموعة وإدارة الإعدادات.",
   "auth.signInPopupBlocked": "تم حظر نافذة تسجيل الدخول. يرجى السماح بالنوافذ المنبثقة.",
   "network.offlineMessage": "تحقق من اتصالك بالإنترنت.",

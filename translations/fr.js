@@ -928,6 +928,7 @@ export const fr = {
   "auth.accountConflict": "Cet e-mail a déjà un compte Suhoor. Connectez-vous comme vous l'avez créé.",
   "auth.invalidCredentialsGoogleHint": "E-mail ou mot de passe incorrect. Si vous vous êtes inscrit avec Google, utilisez « Se connecter avec Google ».",
   "milestones.newBadge": "Nouveau badge débloqué !",
+  "milestones.newLevelMessage": "Vous avez atteint le niveau {{level}}. Continuez, votre r�gularit� se voit.",
   "auth.signInPopupBlocked": "La fenêtre de connexion a été bloquée. Autorisez les pop-ups.",
   "network.offlineMessage": "Vérifiez votre connexion Internet.",
   "whatsNew.title": "Nouveautés",

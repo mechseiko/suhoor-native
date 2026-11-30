@@ -925,6 +925,7 @@ export const en = {
   "auth.accountConflict": "This email already has a Suhoor account. Sign in the way you created it.",
   "auth.invalidCredentialsGoogleHint": "Incorrect email or password. If you signed up with Google, use \"Sign in with Google\".",
   "milestones.newBadge": "New Badge Unlocked!",
+  "milestones.newLevelMessage": "You reached level {{level}}. Keep going, your consistency is showing.",
   "common.searchShortcut": "Ctrl K",
   "fastingTimes.usingCustomLocation": "Using custom location: {{location}}",
   "fastingTimes.usingCustomLocationDefault": "Using custom location",

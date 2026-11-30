@@ -927,6 +927,7 @@ export const tr = {
   "auth.accountConflict": "Bu e-postanın zaten bir Suhoor hesabı var. Hesabı oluşturduğunuz yöntemle giriş yapın.",
   "auth.invalidCredentialsGoogleHint": "E-posta veya parola yanlış. Google ile kaydolduysanız \"Google ile Giriş Yap\" seçeneğini kullanın.",
   "milestones.newBadge": "Yeni rozet kazanıldı!",
+  "milestones.newLevelMessage": "Seviye {{level}} oldu. Devam et, istikrarin belli oluyor.",
   "groups.makeAdminConfirmSelected": "{{name}} bu grubun yöneticisi olarak eklensin mi? Grup bilgilerini düzenleyebilecek ve ayarları yönetebilecek.",
   "auth.signInPopupBlocked": "Giriş açılır penceresi engellendi. Lütfen açılır pencerelere izin verin.",
   "network.offlineMessage": "İnternet bağlantınızı kontrol edin.",

@@ -927,6 +927,7 @@ export const es = {
   "auth.accountConflict": "Este correo ya tiene una cuenta de Suhoor. Inicia sesión como la creaste.",
   "auth.invalidCredentialsGoogleHint": "Correo o contraseña incorrectos. Si te registraste con Google, usa «Iniciar sesión con Google».",
   "milestones.newBadge": "¡Nueva insignia desbloqueada!",
+  "milestones.newLevelMessage": "Has alcanzado el nivel {{level}}. Sigue as�, tu constancia se nota.",
   "groups.makeAdminConfirmSelected": "¿Añadir a {{name}} como administrador de este grupo? Podrá editar la información del grupo y gestionar los ajustes.",
   "auth.signInPopupBlocked": "Se bloqueó la ventana de inicio de sesión. Permite las ventanas emergentes.",
   "network.offlineMessage": "Revisa tu conexión a internet.",

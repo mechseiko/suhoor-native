@@ -927,6 +927,7 @@ export const ur = {
   "auth.accountConflict": "اس ای میل کا پہلے سے سحور اکاؤنٹ ہے۔ جس طرح بنایا تھا اسی طرح لاگ ان کریں۔",
   "auth.invalidCredentialsGoogleHint": "ای میل یا پاس ورڈ غلط ہے۔ اگر گوگل سے سائن اپ کیا تھا تو \"گوگل کے ساتھ سائن ان کریں\" استعمال کریں۔",
   "milestones.newBadge": "نیا بیج حاصل ہو گیا!",
+  "milestones.newLevelMessage": "?? ??? {{level}} ?? ???? ???? ???? ?????? ?? ?? ????? ??? ? ??? ???",
   "groups.makeAdminConfirmSelected": "{{name}} کو اس گروپ کا ایڈمن بنائیں؟ وہ گروپ کی معلومات میں ترمیم اور سیٹنگز سنبھال سکیں گے۔",
   "auth.signInPopupBlocked": "سائن اِن پاپ اپ بلاک ہو گئی۔ براہ کرم پاپ اپ کی اجازت دیں۔",
   "network.offlineMessage": "اپنا انٹرنیٹ کنکشن چیک کریں۔",

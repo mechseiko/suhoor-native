@@ -332,6 +332,23 @@ export function useGamification() {
                 name: updatedLevel.name,
                 points,
               });
+              // A level-up now gets what a badge gets: confetti plus a
+              // notification, so it lands even when no screen is open. Guarded
+              // by the same once-per-level key, so it cannot repeat.
+              try {
+                presentNotification({
+                  title: `⭐ ${t('gamification.levelUp', {
+                    level: updatedLevel.level,
+                    name: updatedLevel.name,
+                  })}`,
+                  message: t('milestones.newLevelMessage', {
+                    level: updatedLevel.level,
+                  }),
+                  data: { type: 'level', level: updatedLevel.level },
+                });
+              } catch (notifyError) {
+                console.warn('Could not notify the level up:', notifyError?.message);
+              }
               celebrated = true;
             }
           }
