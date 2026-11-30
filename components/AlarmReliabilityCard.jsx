@@ -148,11 +148,31 @@ export const AlarmReliabilityCard = () => {
       return;
     }
 
-    if (issue === 'volume' && bridge?.openSoundSettings) {
+    if (issue === 'volume') {
+      // One tap: raise the alarm stream to maximum, with the system volume UI so
+      // the change is visible. Sending people to Settings was the wrong door —
+      // the alarm slider hides under Sound & vibration, and the old fallback
+      // opened the app's own settings page, which has no volume control at all.
       try {
-        await bridge.openSoundSettings();
+        if (bridge?.raiseAlarmVolume) {
+          const result = await bridge.raiseAlarmVolume();
+          const percent = Number(result?.percent);
+          if (Number.isFinite(percent) && percent >= 50) {
+            check();
+            return;
+          }
+        }
+        if (bridge?.openSoundSettings) {
+          await bridge.openSoundSettings();
+          return;
+        }
+        await Linking.sendIntent('android.settings.SOUND_SETTINGS');
       } catch (e) {
-        Linking.openSettings().catch(() => {});
+        try {
+          await Linking.sendIntent('android.settings.SOUND_SETTINGS');
+        } catch (inner) {
+          Linking.openSettings().catch(() => {});
+        }
       }
       return;
     }

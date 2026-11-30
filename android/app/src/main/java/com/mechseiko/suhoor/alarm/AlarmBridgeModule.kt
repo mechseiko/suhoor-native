@@ -134,6 +134,57 @@ class AlarmBridgeModule(reactContext: ReactApplicationContext) : ReactContextBas
         }
     }
 
+    /**
+     * Raises the ALARM stream to its maximum and shows the system volume UI, so
+     * the user sees it happen.
+     *
+     * The reliability card used to send people to Settings for this. The alarm
+     * slider lives under Sound & vibration, which is several taps away from the
+     * card and easy to miss — and on some skins the page it opened was the
+     * app's own settings, where there is no volume at all. Doing it here is one
+     * tap, and the system UI makes the change visible rather than silent.
+     */
+    @ReactMethod
+    fun raiseAlarmVolume(promise: Promise) {
+        try {
+            val audioManager =
+                reactApplicationContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+            if (max <= 0) {
+                promise.reject("ALARM_VOLUME_ERROR", "No alarm stream")
+                return
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                audioManager.adjustStreamVolume(
+                    AudioManager.STREAM_ALARM,
+                    AudioManager.ADJUST_UNMUTE,
+                    0
+                )
+            }
+
+            audioManager.setStreamVolume(AudioManager.STREAM_ALARM, max, AudioManager.FLAG_SHOW_UI)
+
+            val current = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
+            val result = Arguments.createMap().apply {
+                putInt("current", current)
+                putInt("max", max)
+                putInt("percent", if (max > 0) Math.round(current * 100f / max) else 0)
+                putBoolean(
+                    "muted",
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        audioManager.isStreamMute(AudioManager.STREAM_ALARM)
+                    } else {
+                        current == 0
+                    }
+                )
+            }
+            promise.resolve(result)
+        } catch (e: Exception) {
+            promise.reject("ALARM_VOLUME_ERROR", e.message, e)
+        }
+    }
+
     @ReactMethod
     fun openBatteryOptimizationSettings(promise: Promise) {
         try {
