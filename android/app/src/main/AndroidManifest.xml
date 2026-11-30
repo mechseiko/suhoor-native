@@ -88,6 +88,15 @@
     -->
     <receiver android:name=".alarm.AlarmReceiver" android:exported="false" android:directBootAware="true"/>
 
+    <!-- Nightly device check: warns from 20:00 until the cutoff if the alarm
+         volume, the ringer or Do Not Disturb would keep the alarm from waking
+         the user. Scheduled by AlarmManager from the app, never exported. -->
+    <receiver android:name=".alarm.DeviceCheckReceiver" android:exported="false" android:directBootAware="true">
+      <intent-filter>
+        <action android:name="com.mechseiko.suhoor.DEVICE_CHECK"/>
+      </intent-filter>
+    </receiver>
+
     <!-- Boot Receiver: also re-arms alarms after a Play Store update, a clock or
          timezone change, and after the user grants exact-alarm access.
          directBootAware + LOCKED_BOOT_COMPLETED is what closes the reboot hole:

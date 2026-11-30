@@ -691,37 +691,28 @@ export const GroupsScreen = ({ navigation, route }) => {
           <Text style={[styles.groupName, { color: colors.text }]}>
             {item.name}
           </Text>
+          {/* When the group only lets admins share the invite, a member sees
+              nothing here at all — no key, and no locked placeholder either. */}
+          {!(item.only_admins_invite && item.role !== 'admin') && (
           <View style={styles.keyContainer}>
             <Text style={[styles.keyLabel, { color: colors.textSecondary }]}>
               {t('groups.keyLabel')}
             </Text>
-            {item.only_admins_invite && item.role !== 'admin' ? (
-              <>
-                <Ionicons name="lock-closed-outline" size={12} color={colors.muted} />
-                <Text style={[styles.keyValue, { color: colors.textSecondary }]}>
-                  {t('groups.groupKeyAdminsOnly')}
-                </Text>
-              </>
-            ) : (
-              <>
-                <Text style={[styles.keyValue, { color: colors.textSecondary }]}>
-                  {item.group_key}
-                </Text>
-                <TouchableOpacity
-                  onPress={() => handleCopyKey(item)}
-                  style={styles.copyButton}
-                >
-                  <Ionicons
-                    name={
-                      copiedId === item.id ? 'checkmark-circle' : 'copy-outline'
-                    }
-                    size={14}
-                    color={copiedId === item.id ? colors.accent : colors.muted}
-                  />
-                </TouchableOpacity>
-              </>
-            )}
+            <Text style={[styles.keyValue, { color: colors.textSecondary }]}>
+              {item.group_key}
+            </Text>
+            <TouchableOpacity
+              onPress={() => handleCopyKey(item)}
+              style={styles.copyButton}
+            >
+              <Ionicons
+                name={copiedId === item.id ? 'checkmark-circle' : 'copy-outline'}
+                size={14}
+                color={copiedId === item.id ? colors.accent : colors.muted}
+              />
+            </TouchableOpacity>
           </View>
+          )}
         </View>
       </View>
       <View style={styles.cardRight}>

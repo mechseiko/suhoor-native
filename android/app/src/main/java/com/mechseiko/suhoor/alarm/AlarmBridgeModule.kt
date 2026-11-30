@@ -115,6 +115,25 @@ class AlarmBridgeModule(reactContext: ReactApplicationContext) : ReactContextBas
         }
     }
 
+    /**
+     * Turns the nightly device check on or off.
+     *
+     * `untilMs` is tonight's cutoff (15 minutes before suhoor). While the watch
+     * is on, a native check runs every 30 minutes from 20:00 and warns if the
+     * alarm stream is muted or low, the ringer is silent, or Do Not Disturb is
+     * active — so a user who set their intention in the evening is told before
+     * they sleep, without opening the app. Passing 0 disables it.
+     */
+    @ReactMethod
+    fun setNightWatch(enabled: Boolean, untilMs: Double, promise: Promise) {
+        try {
+            DeviceCheckReceiver.setEnabled(reactApplicationContext, enabled, untilMs.toLong())
+            promise.resolve(true)
+        } catch (e: Exception) {
+            promise.reject("NIGHT_WATCH_ERROR", e.message, e)
+        }
+    }
+
     @ReactMethod
     fun openBatteryOptimizationSettings(promise: Promise) {
         try {

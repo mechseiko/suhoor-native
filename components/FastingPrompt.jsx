@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { StyleSheet, View, Image, TouchableOpacity, Animated } from 'react-native';
+import { StyleSheet, View, Image, TouchableOpacity, Animated, Platform, NativeModules } from 'react-native';
 import { db } from '../config/firebase';
 import { COLLECTIONS } from '../config/firestoreSchema';
 import { doc, setDoc, getDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
@@ -32,7 +32,7 @@ export const FastingPrompt = () => {
   const { scheduleDailySuhoorAlarm, cancelDailySuhoorAlarm } = useAlarmState();
   
   // ADDED: fastingTimesLoading to prevent premature hiding
-  const { getDayData, getWakeStart, checkWakeUpWindow, wakeMinutes, loading: fastingTimesLoading } = useFastingTimes();
+  const { getDayData, getSuhoor, getWakeStart, checkWakeUpWindow, wakeMinutes, loading: fastingTimesLoading } = useFastingTimes();
 
   const [status, setStatus] = useState('idle');
   const [loading, setLoading] = useState(false);
@@ -58,6 +58,44 @@ export const FastingPrompt = () => {
     const id = setInterval(() => setNowTick(Date.now()), 60000);
     return () => clearInterval(id);
   }, []);
+
+  /**
+   * Arm or disarm the nightly device check.
+   *
+   * It only runs while this user intends to fast: from 20:00 until 15 minutes
+   * before suhoor a native check warns if the alarm volume, the ringer or Do
+   * Not Disturb would keep the alarm quiet. Arming it from the prompt means the
+   * user is told while still awake, not after they open the app in the morning.
+   */
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const bridge = NativeModules?.AlarmBridge;
+    if (!bridge?.setNightWatch) return;
+
+    const fasting = status === 'confirmed_fasting';
+    if (!fasting) {
+      bridge.setNightWatch(false, 0).catch(() => {});
+      return;
+    }
+
+    try {
+      const todayKey = new Date().toLocaleDateString('en-CA');
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const tomorrowKey = tomorrow.toLocaleDateString('en-CA');
+      const cutoffMs = 15 * 60 * 1000;
+      const now = Date.now();
+      const todaySuhoor = getSuhoor(todayKey);
+      const suhoor =
+        todaySuhoor && todaySuhoor.getTime() - cutoffMs > now
+          ? todaySuhoor
+          : getSuhoor(tomorrowKey) || todaySuhoor;
+      const until = suhoor ? suhoor.getTime() - cutoffMs : 0;
+      bridge.setNightWatch(until > now, until).catch(() => {});
+    } catch (e) {
+      // Never let a settings reminder break the prompt.
+    }
+  }, [status, getSuhoor]);
 
   // ── Target + visibility, derived at render ──────────────────────────────
   // getTargetFastingDate: 08:00–23:59 → tomorrow; 00:00–07:59 → today.

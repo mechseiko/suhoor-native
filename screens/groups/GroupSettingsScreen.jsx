@@ -53,6 +53,8 @@ export const GroupSettingsScreen = ({ route, navigation }) => {
 
   const [group, setGroup] = useState(null);
   const [isAdmin, setIsAdmin] = useState(initialIsAdmin || false);
+  // False until the member list has been read and the role is actually known.
+  const [permissionsReady, setPermissionsReady] = useState(false);
   const [allMembers, setAllMembers] = useState(
     Array.isArray(initialAllMembers) ? initialAllMembers : []
   );
@@ -279,6 +281,7 @@ export const GroupSettingsScreen = ({ route, navigation }) => {
       console.error('Error fetching group details & members:', err);
     } finally {
       setLoading(false);
+      setPermissionsReady(true);
     }
   };
 
@@ -1012,7 +1015,59 @@ export const GroupSettingsScreen = ({ route, navigation }) => {
         {/* ======================================================== */}
         {/* GROUP PERMISSIONS / ADMIN CONTROLS (WhatsApp style)       */}
         {/* ======================================================== */}
-        {isAdmin ? (
+        {!permissionsReady ? (
+          // The role is only known after every member and profile has been
+          // read, so the toggles used to appear for a moment and then vanish
+          // for a normal member. A skeleton holds the space instead, and
+          // nothing flickers: no admin control is ever shown to a non-admin.
+          <View
+            style={[
+              styles.section,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <View style={styles.sectionHeader}>
+              <Ionicons name="settings" size={20} color={colors.muted} />
+              <View
+                style={{
+                  width: 160,
+                  height: 14,
+                  borderRadius: 7,
+                  backgroundColor: colors.border,
+                }}
+              />
+            </View>
+            {[0, 1, 2].map((row) => (
+              <View
+                key={row}
+                style={[
+                  styles.switchRow,
+                  {
+                    borderBottomColor: colors.border,
+                    justifyContent: 'space-between',
+                  },
+                ]}
+              >
+                <View
+                  style={{
+                    width: row === 0 ? '45%' : '60%',
+                    height: 12,
+                    borderRadius: 6,
+                    backgroundColor: colors.border,
+                  }}
+                />
+                <View
+                  style={{
+                    width: 44,
+                    height: 24,
+                    borderRadius: 12,
+                    backgroundColor: colors.border,
+                  }}
+                />
+              </View>
+            ))}
+          </View>
+        ) : isAdmin ? (
           <View
             style={[
               styles.section,
