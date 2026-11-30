@@ -1571,6 +1571,11 @@ const styles = StyleSheet.create({
     width: 10,
     borderRadius: 5,
     borderWidth: 1.5,
+    // Explicit z-order: rendered after the avatar but Android can still draw
+    // the image on top without it, which is why the dot seemed to vanish for
+    // some members.
+    zIndex: 10,
+    elevation: 6,
   },
   memberInfo: {
     flex: 1,

@@ -640,6 +640,51 @@ export const GroupSettingsScreen = ({ route, navigation }) => {
             </Text>
           </View>
 
+          {!permissionsReady ? (
+            // The group document arrives with the members, so this card used to
+            // render an empty name and a "?" avatar for a moment. Hold the shape
+            // with a skeleton instead of flashing placeholder content.
+            <>
+              <View style={styles.pictureBlock}>
+                <View
+                  style={{
+                    width: 88,
+                    height: 88,
+                    borderRadius: 44,
+                    backgroundColor: colors.border,
+                  }}
+                />
+              </View>
+              {[0, 1, 2].map((row) => (
+                <View
+                  key={row}
+                  style={[
+                    styles.infoRow,
+                    { borderBottomColor: colors.border, justifyContent: 'space-between' },
+                  ]}
+                >
+                  <View
+                    style={{
+                      width: 90,
+                      height: 12,
+                      borderRadius: 6,
+                      backgroundColor: colors.border,
+                    }}
+                  />
+                  <View
+                    style={{
+                      width: row === 1 ? 130 : 100,
+                      height: 12,
+                      borderRadius: 6,
+                      backgroundColor: colors.border,
+                    }}
+                  />
+                </View>
+              ))}
+            </>
+          ) : (
+          <>
+
           {/* Group Picture */}
           <View style={[styles.infoRow, { borderBottomColor: colors.border }]}>
             <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>
@@ -766,6 +811,8 @@ export const GroupSettingsScreen = ({ route, navigation }) => {
               </View>
             )}
           </View>
+          </>
+          )}
         </View>
 
         {/* Invite & Share Section */}
