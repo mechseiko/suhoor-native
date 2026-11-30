@@ -37,7 +37,7 @@ export const AlarmProvider = ({ children }) => {
   const { on, off } = useSocket();
   const { t } = useLanguage();
   const { todayData, getWakeStart, wakeMinutes, getSuhoor } = useFastingTimes();
-  const { triggerRemoteBuzz, scheduleAlarm: scheduleNativeAlarm, consumeAlarmTrigger, clearAlarmTrigger, setDailyCutoff } = useNativeAlarm();
+  const { triggerRemoteBuzz, scheduleAlarm: scheduleNativeAlarm, consumeAlarmTrigger, clearAlarmTrigger, setDailyCutoff, scheduleWakeWindowBoost } = useNativeAlarm();
 
   // The alarm UI must survive a foreground transition. This used to reset
   // isAlarmActive on every AppState 'active', which hid the PIN overlay while
@@ -263,6 +263,26 @@ export const AlarmProvider = ({ children }) => {
       const valid = cutoff > Date.now() ? cutoff : 0;
       cutoffRef.current = valid;
       setDailyCutoff(valid).catch(() => {});
+
+      // The wake-up window start is also when the alarm volume is raised for
+      // the night, so the alarm is already loud before it rings. Only when a
+      // night is armed: with no suhoor there is no window, and with no window
+      // the phone's volume is left alone.
+      try {
+        if (typeof scheduleWakeWindowBoost === 'function') {
+          const todayWake = getWakeStart(todayKey);
+          const wake =
+            todayWake && todayWake.getTime() > Date.now()
+              ? todayWake
+              : getWakeStart(tomorrowKey) || todayWake;
+          const boostAt = wake ? wake.getTime() : 0;
+          scheduleWakeWindowBoost(boostAt).catch(() => {});
+          console.log('🔊 Wake-window volume boost:', boostAt ? new Date(boostAt).toISOString() : 'none');
+        }
+      } catch (e) {
+        console.warn('Could not schedule the wake-window boost:', e);
+      }
+
       console.log('⏰ Alarm cutoff:', valid ? new Date(valid).toISOString() : 'none');
     } catch (e) {
       console.warn('Could not set the alarm cutoff:', e);

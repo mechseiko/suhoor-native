@@ -783,24 +783,44 @@ export const GroupSettingsScreen = ({ route, navigation }) => {
           </View>
 
           {!isAdmin && onlyAdminsInvite ? (
+            // A placeholder in the same shape as the real row, so a normal
+            // member sees where the invite link lives and why it is not theirs
+            // to share — rather than the row quietly disappearing.
             <View
               style={[
                 styles.actionRow,
-                { backgroundColor: colors.surfaceVariant, paddingVertical: 12 },
+                { backgroundColor: colors.surfaceVariant, opacity: 0.85 },
               ]}
             >
+              <View style={styles.actionLeft}>
+                <Ionicons
+                  name="lock-closed-outline"
+                  size={20}
+                  color={colors.textSecondary}
+                />
+                <View style={{ flex: 1, marginLeft: 10 }}>
+                  <Text style={[styles.actionText, { color: colors.textSecondary }]}>
+                    {t('groups.copyInviteLink', 'Copy Invite Link')}
+                  </Text>
+                  <Text
+                    style={{
+                      color: colors.textSecondary,
+                      fontSize: 12,
+                      marginTop: 2,
+                    }}
+                  >
+                    {t(
+                      'groups.inviteRestricted',
+                      'Invite code & link sharing is restricted to group admins.'
+                    )}
+                  </Text>
+                </View>
+              </View>
               <Ionicons
                 name="lock-closed"
-                size={18}
+                size={16}
                 color={colors.textSecondary}
-                style={{ marginRight: 8 }}
               />
-              <Text style={{ color: colors.textSecondary, fontSize: 13, flex: 1 }}>
-                {t(
-                  'groups.inviteRestricted',
-                  'Invite code & link sharing is restricted to group admins.'
-                )}
-              </Text>
             </View>
           ) : (
             <TouchableOpacity

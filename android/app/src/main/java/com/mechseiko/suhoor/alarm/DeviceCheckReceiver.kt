@@ -114,8 +114,11 @@ class DeviceCheckReceiver : BroadcastReceiver() {
             if (intent?.action != ACTION_DEVICE_CHECK) return
             if (!isEnabled(context)) return
 
-            val problems = findProblems(context)
-            if (problems.isNotEmpty()) notify(context, problems)
+            val problems = findProblems(context).filter { !wasNotifiedTonight(context, it) }
+            if (problems.isNotEmpty()) {
+                notify(context, problems)
+                problems.forEach { markNotifiedTonight(context, it) }
+            }
 
             // Keep the watch alive for the rest of the night.
             scheduleNext(context)
@@ -128,24 +131,43 @@ class DeviceCheckReceiver : BroadcastReceiver() {
         }
     }
 
-    /** The same three problems Home's card knows about, checked natively. */
+    /** Tonight's key, so a warning is sent at most once per issue per night. */
+    private fun nightKey(context: Context): String {
+        val until = prefs(context).getLong("until_ms", 0L)
+        return if (until > 0) {
+            java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+                .format(java.util.Date(until))
+        } else {
+            java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+                .format(java.util.Date())
+        }
+    }
+
+    private fun wasNotifiedTonight(context: Context, kind: String): Boolean =
+        prefs(context).getString("notified_${nightKey(context)}", "")?.contains(kind) == true
+
+    private fun markNotifiedTonight(context: Context, kind: String) {
+        val key = "notified_${nightKey(context)}"
+        val existing = prefs(context).getString(key, "") ?: ""
+        prefs(context).edit().putString(key, "$existing,$kind").apply()
+    }
+
+    /** The same two problems Home's card knows about that we cannot fix silently. */
     private fun findProblems(context: Context): List<String> {
         val found = mutableListOf<String>()
-        try {
-            val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
-            val current = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
-            val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
-            val muted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                audioManager.isStreamMute(AudioManager.STREAM_ALARM)
-            } else {
-                current == 0
-            }
-            if (muted || (max > 0 && current * 100 / max < 50)) {
-                found.add("volume")
+        // The alarm volume is NOT checked here any more: the volume is raised at
+        // the start of the wake-up window and again when the alarm rings, so a
+        // low slider is something the app fixes rather than something the user
+        // needs to be woken up about. Silent mode and DND are different — those
+        // cannot be changed on the user's behalf without changing their own
+        // settings, so they are reported once.
+        try {
+            if (!audioManagerRingerIsLoud(context)) {
+                found.add("ringer")
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Could not read the alarm volume: ${e.message}")
+            Log.w(TAG, "Could not read the ringer state: ${e.message}")
         }
 
         try {
@@ -157,8 +179,6 @@ class DeviceCheckReceiver : BroadcastReceiver() {
                     found.add("dnd")
                 }
             }
-            val ringerOk = audioManagerRingerIsLoud(context)
-            if (!ringerOk) found.add("ringer")
         } catch (e: Exception) {
             Log.w(TAG, "Could not read the interruption state: ${e.message}")
         }
@@ -187,10 +207,8 @@ class DeviceCheckReceiver : BroadcastReceiver() {
                 ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
             val body = when {
-                problems.contains("volume") && problems.contains("dnd") ->
-                    "Your alarm volume is low and Do Not Disturb is on. Tap to fix before suhoor."
-                problems.contains("volume") ->
-                    "Your alarm volume is low. Tap to fix it before suhoor."
+                problems.contains("dnd") && problems.contains("ringer") ->
+                    "Do Not Disturb is on and your phone is on silent. Tap to fix it before suhoor."
                 problems.contains("dnd") ->
                     "Do Not Disturb is on, so your alarm may not be heard. Tap to fix it."
                 else ->

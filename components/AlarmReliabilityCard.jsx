@@ -37,7 +37,6 @@ const ISSUE_ICONS = {
   exact: 'alarm-outline',
   fullscreen: 'expand-outline',
   notifications: 'notifications-off-outline',
-  volume: 'volume-low-outline',
 };
 
 export const AlarmReliabilityCard = () => {
@@ -103,19 +102,6 @@ export const AlarmReliabilityCard = () => {
       }
     } catch (e) {}
 
-    // The ALARM stream is what an alarm actually plays on, and it is a separate
-    // slider from media/ring. A phone can be loud for everything else and still
-    // have its alarm volume at 10% — the classic "my alarm was silent" report.
-    try {
-      if (bridge.getAlarmVolume) {
-        const volume = await bridge.getAlarmVolume();
-        const percent = Number(volume?.percent);
-        if (volume?.muted === true || (Number.isFinite(percent) && percent < 50)) {
-          found.push('volume');
-        }
-      }
-    } catch (e) {}
-
     setIssues(found);
   }, []);
 
@@ -149,10 +135,9 @@ export const AlarmReliabilityCard = () => {
     }
 
     if (issue === 'volume') {
-      // One tap: raise the alarm stream to maximum, with the system volume UI so
-      // the change is visible. Sending people to Settings was the wrong door —
-      // the alarm slider hides under Sound & vibration, and the old fallback
-      // opened the app's own settings page, which has no volume control at all.
+      // Kept as a safety net only: the app now raises the alarm stream itself at
+      // the start of the wake-up window and again when the alarm rings, so this
+      // row no longer appears in normal use.
       try {
         if (bridge?.raiseAlarmVolume) {
           const result = await bridge.raiseAlarmVolume();

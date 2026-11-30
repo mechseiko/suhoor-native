@@ -103,6 +103,8 @@ class AlarmForegroundService : Service() {
                 stopAlarmSound()
                 stopVibration()
                 releaseWakeLock()
+                // The alarm is over, so give the user's volume back.
+                WakeWindowBoost.restore(this)
                 stopForeground(true)
                 isRunning = false
                 stopSelf()
@@ -261,10 +263,47 @@ class AlarmForegroundService : Service() {
             // Not Disturb restriction, and this used to be inside the same try
             // as everything below — a refused volume change silently killed the
             // whole ring.
+            //
+            // Three attempts, because "loud at ring time" is the one promise the
+            // app cannot miss for a user whose DND is off: unmute, set to max,
+            // and if that is refused, step it up with adjustStreamVolume (a
+            // different code path with different permission behaviour).
             try {
                 val maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        audioManager.adjustStreamVolume(
+                            AudioManager.STREAM_ALARM,
+                            AudioManager.ADJUST_UNMUTE,
+                            0
+                        )
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "Could not unmute the alarm stream: ${e.message}")
+                }
+
                 if (audioManager.getStreamVolume(AudioManager.STREAM_ALARM) < maxVolume) {
-                    audioManager.setStreamVolume(AudioManager.STREAM_ALARM, maxVolume, 0)
+                    try {
+                        audioManager.setStreamVolume(AudioManager.STREAM_ALARM, maxVolume, 0)
+                    } catch (e: Exception) {
+                        Log.w(TAG, "setStreamVolume refused, stepping up instead: ${e.message}")
+                        try {
+                            for (step in 0 until maxVolume) {
+                                audioManager.adjustStreamVolume(
+                                    AudioManager.STREAM_ALARM,
+                                    AudioManager.ADJUST_RAISE,
+                                    0
+                                )
+                            }
+                        } catch (inner: Exception) {
+                            Log.w(TAG, "adjustStreamVolume refused too: ${inner.message}")
+                        }
+                    }
+                }
+
+                val confirmed = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
+                if (confirmed < maxVolume) {
+                    Log.w(TAG, "Alarm volume is $confirmed of $maxVolume; LoudnessEnhancer must carry it")
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "Could not raise the alarm stream volume: ${e.message}")

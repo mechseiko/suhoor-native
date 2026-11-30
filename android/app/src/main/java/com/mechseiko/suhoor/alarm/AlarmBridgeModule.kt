@@ -185,6 +185,24 @@ class AlarmBridgeModule(reactContext: ReactApplicationContext) : ReactContextBas
         }
     }
 
+    /**
+     * Schedules the wake-window volume boost (epoch ms), or cancels it with 0.
+     *
+     * At the start of the wake-up window the alarm stream is raised to maximum
+     * and the previous level is remembered, so the alarm is already loud when it
+     * rings — even on builds where the ring-time volume change is refused. The
+     * level is restored when the alarm is dismissed.
+     */
+    @ReactMethod
+    fun scheduleWakeWindowBoost(atMs: Double, promise: Promise) {
+        try {
+            WakeWindowBoost.schedule(reactApplicationContext, atMs.toLong())
+            promise.resolve(true)
+        } catch (e: Exception) {
+            promise.reject("WAKE_BOOST_ERROR", e.message, e)
+        }
+    }
+
     @ReactMethod
     fun openBatteryOptimizationSettings(promise: Promise) {
         try {

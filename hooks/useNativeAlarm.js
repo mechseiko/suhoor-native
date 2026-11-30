@@ -240,6 +240,22 @@ export function useNativeAlarm() {
     }
   }
 
+  /**
+   * Schedules the wake-up-window volume boost (epoch ms), or cancels it with 0.
+   * At that moment the alarm stream is raised to maximum and the old level is
+   * remembered, so the alarm is already loud when it rings — even on builds
+   * where the ring-time volume change is refused.
+   */
+  const scheduleWakeWindowBoost = async (atMs) => {
+    try {
+      if (!AlarmBridge.scheduleWakeWindowBoost) return false
+      return await AlarmBridge.scheduleWakeWindowBoost(Number(atMs) || 0)
+    } catch (error) {
+      console.error('Error scheduling the wake-window boost:', error)
+      return false
+    }
+  }
+
   /** Android 14+: is the alarm allowed to take over the lock screen? */
   const canUseFullScreenIntent = async () => {
     try {
@@ -358,6 +374,7 @@ export function useNativeAlarm() {
     cancelAllAlarms,
     canScheduleExactAlarms,
     setDailyCutoff,
+    scheduleWakeWindowBoost,
     canUseFullScreenIntent,
     canDrawOverlays,
     openOverlaySettings,

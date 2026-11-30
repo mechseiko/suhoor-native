@@ -97,6 +97,14 @@
       </intent-filter>
     </receiver>
 
+    <!-- Raises the alarm stream at the start of the wake-up window, so the
+         alarm is already loud before it rings. Restores it on dismissal. -->
+    <receiver android:name=".alarm.WakeWindowReceiver" android:exported="false" android:directBootAware="true">
+      <intent-filter>
+        <action android:name="com.mechseiko.suhoor.WAKE_WINDOW_BOOST"/>
+      </intent-filter>
+    </receiver>
+
     <!-- Boot Receiver: also re-arms alarms after a Play Store update, a clock or
          timezone change, and after the user grants exact-alarm access.
          directBootAware + LOCKED_BOOT_COMPLETED is what closes the reboot hole:
