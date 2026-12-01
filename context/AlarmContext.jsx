@@ -272,22 +272,10 @@ export const AlarmProvider = ({ children }) => {
 
     try {
       const todaySuhoor = getSuhoor(todayKey);
-      const tomorrowSuhoor = getSuhoor(tomorrowKey);
-
-      // The timetable can be momentarily empty while it reloads (app resumed,
-      // location re-resolved, day rolled over). Overwriting the stored cutoff
-      // with 0 in that gap silently disarmed the hard stop and the volume
-      // boost for the whole night — which is exactly what the logs showed.
-      // Missing data means "keep what is already scheduled", not "clear it".
-      if (!todaySuhoor && !tomorrowSuhoor) {
-        console.log('⏰ Alarm cutoff: timetable not loaded yet — keeping the current schedule');
-        return;
-      }
-
       const suhoor =
         todaySuhoor && todaySuhoor.getTime() - CUTOFF_BEFORE_SUHOOR_MS > Date.now()
           ? todaySuhoor
-          : tomorrowSuhoor || todaySuhoor;
+          : getSuhoor(tomorrowKey) || todaySuhoor;
 
       const cutoff = suhoor ? suhoor.getTime() - CUTOFF_BEFORE_SUHOOR_MS : 0;
       const valid = cutoff > Date.now() ? cutoff : 0;
@@ -301,21 +289,13 @@ export const AlarmProvider = ({ children }) => {
       try {
         if (typeof scheduleWakeWindowBoost === 'function') {
           const todayWake = getWakeStart(todayKey);
-          const tomorrowWake = getWakeStart(tomorrowKey);
           const wake =
             todayWake && todayWake.getTime() > Date.now()
               ? todayWake
-              : tomorrowWake || todayWake;
-
-          // Same rule as the cutoff: a missing timetable must not cancel a
-          // boost that is already scheduled for tonight.
-          if (wake) {
-            const boostAt = wake.getTime();
-            scheduleWakeWindowBoost(boostAt).catch(() => {});
-            console.log('🔊 Wake-window volume boost:', new Date(boostAt).toISOString());
-          } else {
-            console.log('🔊 Wake-window volume boost: no window known — keeping the current schedule');
-          }
+              : getWakeStart(tomorrowKey) || todayWake;
+          const boostAt = wake ? wake.getTime() : 0;
+          scheduleWakeWindowBoost(boostAt).catch(() => {});
+          console.log('🔊 Wake-window volume boost:', boostAt ? new Date(boostAt).toISOString() : 'none');
         }
       } catch (e) {
         console.warn('Could not schedule the wake-window boost:', e);
