@@ -360,6 +360,17 @@ export const AlarmProvider = ({ children }) => {
     async (targetTime, label = 'Suhoor Wake Up') => {
       try {
         if (!targetTime) return false;
+
+        // Never arm before the profile is known. The user's wake time is
+        // `preferences.wakeUpMinutesBeforeSuhoor`; while it is still loading the
+        // caller would have computed the 45-minute default, which is how a user
+        // with a personal time ended up with a second alarm 45 minutes before
+        // suhoor. One alarm, at the right time, or none until we know it.
+        if (!userProfile?.uid) {
+          console.log('⏰ Not arming the alarm: profile not loaded yet');
+          return false;
+        }
+
         const alarmDate = targetTime instanceof Date ? targetTime : new Date(targetTime);
 
         // Cancel previous scheduled daily alarm
@@ -548,10 +559,22 @@ export const AlarmProvider = ({ children }) => {
         }
 
         // (2) The intention for the target day, if its wake start is still ahead.
+        //
+        // Only once the profile has actually loaded: the wake time lives in
+        // `preferences.wakeUpMinutesBeforeSuhoor`, and until that document
+        // arrives the hook falls back to the 45-minute default. Arming on that
+        // fallback is what produced a second, earlier alarm (45 minutes before
+        // suhoor) for a user who had already chosen their own time.
+        if (!userProfile?.uid) {
+          console.log('⏰ Self-heal: profile not loaded yet — not arming on the 45-minute default');
+          return;
+        }
+
         const targetKey = getTargetFastingDate()?.toLocaleDateString('en-CA');
         if (!targetKey) return;
         const wakeStart = getWakeStart(targetKey, wakeMinutes);
         if (!wakeStart || wakeStart.getTime() <= Date.now()) return;
+        console.log('⏰ Self-heal: wake start', wakeStart.toISOString(), `(${wakeMinutes} min before suhoor)`);
 
         const cachedIntent = await AsyncStorage.getItem(`suhoor_intent_${targetKey}`);
         if (cachedIntent === 'no') {
@@ -585,6 +608,7 @@ export const AlarmProvider = ({ children }) => {
   }, [
     currentUser,
     todayData,
+    userProfile?.uid,
     scheduleDailySuhoorAlarm,
     getWakeStart,
     wakeMinutes,
