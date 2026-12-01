@@ -1102,6 +1102,182 @@ const OverlayPermissionStep = ({ onStatusChange }) => {
   );
 };
 
+/**
+ * Do Not Disturb access.
+ *
+ * Deliberately after "allow over other apps", because it is the weaker of the
+ * two: the alarm still rings and shows without it, but Android refuses to raise
+ * the alarm volume while DND applies, so on a DND phone the alarm rings quietly.
+ *
+ * Optional, like the overlay and battery steps — it never blocks the flow.
+ */
+const DndAccessStep = ({ onStatusChange }) => {
+  const { t } = useLanguage();
+  const [granted, setGranted] = useState(false);
+
+  const checkStatus = async () => {
+    if (Platform.OS !== "android") {
+      setGranted(true);
+      onStatusChange?.(true);
+      return;
+    }
+    try {
+      if (NativeModules?.AlarmBridge?.hasDndAccess) {
+        const value = await NativeModules.AlarmBridge.hasDndAccess();
+        setGranted(value === true);
+      } else {
+        setGranted(false);
+      }
+    } catch (error) {
+      setGranted(false);
+    }
+    onStatusChange?.(true);
+  };
+
+  useEffect(() => {
+    checkStatus();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") checkStatus();
+    });
+    return () => sub.remove();
+  }, []);
+
+  const handleAction = async () => {
+    try {
+      if (NativeModules?.AlarmBridge?.openDndAccessSettings) {
+        await NativeModules.AlarmBridge.openDndAccessSettings();
+        return;
+      }
+      await Linking.sendIntent("android.settings.NOTIFICATION_POLICY_ACCESS_SETTINGS");
+    } catch (e) {
+      Linking.openSettings().catch(() => {});
+    }
+  };
+
+  return (
+    <View
+      style={{
+        flex: 1,
+        width: "100%",
+        justifyContent: "center",
+        alignItems: "center",
+        paddingHorizontal: 12,
+      }}
+    >
+      <View
+        style={{
+          width: 76,
+          height: 76,
+          borderRadius: 38,
+          backgroundColor: "rgba(21, 12, 51, 0.07)",
+          alignItems: "center",
+          justifyContent: "center",
+          marginBottom: 20,
+        }}
+      >
+        <Ionicons name="moon-outline" size={36} color={brand.primary} />
+      </View>
+
+      <Text variant="hero" style={{ textAlign: "center", marginBottom: 10 }}>
+        <Text variant="inherit" style={{ color: brand.primary, fontWeight: "800" }}>
+          {t("onboarding.dndHeader", "Wake you through")}{" "}
+        </Text>
+        <Text variant="inherit" style={{ color: brand.secondary, fontWeight: "800" }}>
+          {t("onboarding.dndHeaderAccent", "Do Not Disturb")}
+        </Text>
+      </Text>
+
+      <Text
+        variant="body"
+        tone="secondary"
+        style={{
+          textAlign: "center",
+          maxWidth: 320,
+          lineHeight: 21,
+          fontSize: 13,
+          marginBottom: 24,
+        }}
+      >
+        {t(
+          "onboarding.dndDesc",
+          "On the next screen, scroll until you see Suhoor and turn it on. " +
+            "While Do Not Disturb is active Android will not let an app raise " +
+            "the alarm volume, so the alarm can ring quietly. Your alarm still " +
+            "rings either way."
+        )}
+      </Text>
+
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          paddingHorizontal: 14,
+          paddingVertical: 8,
+          borderRadius: 20,
+          backgroundColor: granted ? "#ECFDF5" : "#FFFBEB",
+          borderWidth: 1,
+          borderColor: granted ? "#10B981" : "#FCD34D",
+          marginBottom: 26,
+        }}
+      >
+        <Ionicons
+          name={granted ? "checkmark-circle" : "alert-circle-outline"}
+          size={16}
+          color={granted ? "#059669" : "#D97706"}
+          style={{ marginRight: 6 }}
+        />
+        <Text
+          style={{
+            fontSize: 12,
+            fontWeight: "700",
+            color: granted ? "#065F46" : "#B45309",
+            fontFamily: "SpaceGrotesk-Bold",
+          }}
+        >
+          {granted
+            ? t("onboarding.dndGranted", "Do Not Disturb access is allowed")
+            : t("onboarding.dndNotGranted", "Do Not Disturb access is not allowed")}
+        </Text>
+      </View>
+
+      {!granted && (
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={handleAction}
+          style={{
+            width: "100%",
+            backgroundColor: brand.primary,
+            paddingVertical: 15,
+            borderRadius: 10,
+            alignItems: "center",
+            justifyContent: "center",
+            flexDirection: "row",
+            columnGap: 8,
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.08,
+            shadowRadius: 4,
+            elevation: 2,
+          }}
+        >
+          <Ionicons name="open-outline" size={18} color="#FFFFFF" />
+          <Text
+            style={{
+              color: "#FFFFFF",
+              fontSize: 13,
+              fontWeight: "800",
+              letterSpacing: 0.8,
+              fontFamily: "SpaceGrotesk-Bold",
+            }}
+          >
+            {t("onboarding.allowDnd", "ALLOW DO NOT DISTURB ACCESS")}
+          </Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+};
+
 const STEPS = [
   {
     id: 1,
@@ -1143,6 +1319,10 @@ const STEPS = [
   {
     id: 10,
     isOverlay: true,
+  },
+  {
+    id: 11,
+    isDndAccess: true,
   },
   {
     id: 8,
@@ -1691,6 +1871,8 @@ export const OnboardingScreen = ({ onComplete }) => {
               }))
             }
           />
+        ) : current.isDndAccess ? (
+          <DndAccessStep onStatusChange={() => {}} />
         ) : current.isPin ? (
           <AlarmPinStep
             alarmPin={alarmPin}

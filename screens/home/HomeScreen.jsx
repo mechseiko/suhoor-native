@@ -11,7 +11,6 @@ import { COLLECTIONS } from '../../config/firestoreSchema';
 import { collection, query, where, getDocs, orderBy, limit, onSnapshot, doc, updateDoc } from 'firebase/firestore';
 import FastingPrompt from '../../components/FastingPrompt';
 import AudioModeWarning from '../../components/AudioModeWarning';
-import AlarmReliabilityCard from '../../components/AlarmReliabilityCard';
 import StatsCard from '../../components/StatsCard';
 import ProfileSidebar from '../../components/ProfileSidebar';
 import UpdateModal from '../../components/UpdateModal';
@@ -495,8 +494,6 @@ export const HomeScreen = ({ navigation }) => {
       ) : <FastingPrompt />}
 
       <AudioModeWarning />
-
-      <AlarmReliabilityCard />
 
       {/* Sound Disabled Disclaimer Card.
           Also covers a 0 alarm volume, not just the on/off switch: a muted
