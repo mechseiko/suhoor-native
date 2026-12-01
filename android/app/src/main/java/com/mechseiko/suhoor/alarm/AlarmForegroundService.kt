@@ -312,6 +312,31 @@ class AlarmForegroundService : Service() {
                 val confirmed = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
                 if (confirmed < maxVolume) {
                     Log.w(TAG, "Alarm volume is $confirmed of $maxVolume; LoudnessEnhancer must carry it")
+
+                    // One more attempt shortly after the sound starts: some
+                    // builds refuse the change while audio focus is still being
+                    // granted and accept it a moment later.
+                    try {
+                        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                            try {
+                                val manager =
+                                    getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                                val max = manager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+                                if (manager.getStreamVolume(AudioManager.STREAM_ALARM) < max) {
+                                    manager.setStreamVolume(AudioManager.STREAM_ALARM, max, 0)
+                                    Log.d(
+                                        TAG,
+                                        "Alarm volume raised on retry: " +
+                                            "${manager.getStreamVolume(AudioManager.STREAM_ALARM)} of $max"
+                                    )
+                                }
+                            } catch (e: Exception) {
+                                Log.w(TAG, "Retry could not raise the volume: ${e.message}")
+                            }
+                        }, 1500)
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Could not schedule the volume retry: ${e.message}")
+                    }
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "Could not raise the alarm stream volume: ${e.message}")

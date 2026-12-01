@@ -62,6 +62,16 @@ class AlarmReceiver : BroadcastReceiver() {
         if (AlarmCutoff.hasPassed(context)) {
             Log.d(TAG, "Alarm ${alarmData.id} suppressed: past tonight's cutoff")
         } else {
+            // Raise the alarm stream here too, before any sound starts. The
+            // scheduled wake-window boost may never have run — phone off, app
+            // updated overnight, timetable not loaded — and this is the last
+            // moment where the volume can still be fixed.
+            try {
+                WakeWindowBoost.apply(context)
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not raise the alarm volume at ring time: ${e.message}")
+            }
+
             // Start foreground service to play sound and vibrate continuously even when app is closed
             AlarmForegroundService.startAlarm(context, alarmData)
 

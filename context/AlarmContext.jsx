@@ -108,7 +108,27 @@ export const AlarmProvider = ({ children }) => {
           typeof readTrigger === 'function' ? await readTrigger() : null;
         if (cancelled) return;
 
+        const bridge = NativeModules?.AlarmBridge;
+        const ringing = bridge?.isAlarmRinging
+          ? await bridge.isAlarmRinging().catch(() => null)
+          : null;
+
         if (trigger) {
+          // A trigger only means "the alarm activity was opened", not "the
+          // alarm is ringing". Tapping the alarm notification after dismissing
+          // it opens MainActivity again with the same extra, which used to
+          // resurrect the overlay — a second dismiss screen for an alarm that
+          // had already been silenced. Show it only while the service is
+          // actually ringing; otherwise acknowledge and clear the trigger.
+          if (ringing === false) {
+            console.log('⏰ Stale alarm trigger (not ringing) — clearing:', trigger);
+            try {
+              await clearAlarmTriggerRef.current?.();
+            } catch (e) {}
+            if (!cancelled) setIsAlarmActive(false);
+            return;
+          }
+
           console.log('⏰ Native alarm handed off to PIN overlay:', trigger);
           setAlarmData({
             type: trigger.alarmType === 'remote_buzz' ? 'buzz' : 'wake_up_alarm',
@@ -119,9 +139,7 @@ export const AlarmProvider = ({ children }) => {
           return;
         }
 
-        const bridge = NativeModules?.AlarmBridge;
         if (!bridge?.isAlarmRinging) return;
-        const ringing = await bridge.isAlarmRinging().catch(() => false);
         if (cancelled || !ringing) return;
 
         console.log('⏰ Native alarm still ringing — reopening the PIN overlay');
