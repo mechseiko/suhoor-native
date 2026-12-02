@@ -551,6 +551,13 @@ const styles = StyleSheet.create({
   },
   clockDisplay: {
     fontSize: 48,
+    // Android clips a large glyph when the line box is tighter than the font's
+    // own metrics — that is why the top of "03:24" was cut off. An explicit line
+    // height, plus a little vertical padding, gives the digits room at any
+    // density.
+    lineHeight: 58,
+    paddingTop: 2,
+    paddingBottom: 2,
     fontWeight: '900',
     color: '#FFFFFF',
     letterSpacing: -1,

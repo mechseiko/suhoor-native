@@ -20,6 +20,13 @@ import { getTargetFastingDate } from '../utils/fastingUtils';
 import { DAILY_ALARM_ID, ALARM_STORAGE } from '../constants/alarm';
 
 const ALARM_TYPES = new Set(['wake_up_alarm']);
+
+/**
+ * How long after a dismissal the overlay refuses to reopen. Long enough to cover
+ * the foreground service shutting down (the moment that used to resurrect the
+ * overlay), short enough that a real buzz minutes later still rings.
+ */
+const DISMISS_GRACE_MS = 20000;
 const DAILY_ALARM_KEY = ALARM_STORAGE.alarmTime;
 const FASTING_PROMPT_DISMISS_KEY = 'suhoor_fasting_prompt_dismissed';
 const IFTAR_NOTIFICATION_KEY = 'suhoor_iftar_scheduled';
@@ -80,6 +87,9 @@ export const AlarmProvider = ({ children }) => {
     consumeAlarmTriggerRef.current = consumeAlarmTrigger;
   }, [consumeAlarmTrigger]);
 
+  // Timestamp of the last dismissal; see DISMISS_GRACE_MS.
+  const dismissedAtRef = useRef(0);
+
   const clearAlarmTriggerRef = useRef(clearAlarmTrigger);
   useEffect(() => {
     clearAlarmTriggerRef.current = clearAlarmTrigger;
@@ -103,6 +113,15 @@ export const AlarmProvider = ({ children }) => {
       if (Platform.OS !== 'android') return;
 
       try {
+        // Right after a dismissal the service may still be winding down, so
+        // "is it ringing" answers true for a moment. That window is what brought
+        // the overlay back the instant the user was navigated into the app.
+        // A dismissal is authoritative for this long; a genuine new alarm (a
+        // buzz, the next night) is minutes away at the earliest.
+        if (Date.now() - dismissedAtRef.current < DISMISS_GRACE_MS) {
+          return;
+        }
+
         const readTrigger = consumeAlarmTriggerRef.current;
         const trigger =
           typeof readTrigger === 'function' ? await readTrigger() : null;
@@ -632,6 +651,11 @@ export const AlarmProvider = ({ children }) => {
   }, []);
 
   const dismissAlarm = async () => {
+    // Remember when. Stopping the foreground service is asynchronous, so for a
+    // short moment afterwards `isAlarmRinging` still reports true — long enough
+    // for a resume (which is exactly what happens when the user is navigated
+    // back into the app) to revive the overlay they just dismissed.
+    dismissedAtRef.current = Date.now();
     setIsAlarmActive(false);
     setAlarmData(null);
     if (Platform.OS === 'android' && NativeModules?.AlarmBridge?.stopAlarmService) {
