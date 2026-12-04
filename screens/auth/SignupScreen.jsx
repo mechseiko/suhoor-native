@@ -12,6 +12,7 @@ import { db, auth } from "../../config/firebase";
 import { doc, setDoc, serverTimestamp, updateDoc, getDoc } from "firebase/firestore";
 import { reload, sendEmailVerification } from "firebase/auth";
 import { validatePassword } from "../../utils/passwordUtils";
+import PasswordChecklist from "../../components/PasswordChecklist";
 import { detectUserLocationDetails } from "../../utils/country";
 
 export const SignupScreen = ({ navigation }) => {
@@ -403,11 +404,11 @@ export const SignupScreen = ({ navigation }) => {
             placeholder={t("auth.passwordPlaceholder", "••••••••")}
             value={password}
             onChangeText={setPassword}
-            hint={t("auth.passwordHint")}
             secure
             autoCapitalize="none"
             autoCorrect={false}
           />
+          <PasswordChecklist value={password} />
 
           <Input
             label={t("auth.confirmPassword")}

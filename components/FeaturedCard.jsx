@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet, Animated, Easing } from 'react-native';
+import { View, Text, StyleSheet, Animated, Easing, Image, TouchableOpacity, Linking } from 'react-native';
+import { collection, getDocs, query, orderBy } from 'firebase/firestore';
+import { db } from '../config/firebase';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 
 /**
@@ -74,6 +76,33 @@ const FeaturedCard = () => {
     return () => loop.stop();
   }, [glow]);
 
+  if (remote) {
+    const bodyText = htmlToText(remote.body);
+    return (
+      <TouchableOpacity
+        activeOpacity={0.9}
+        onPress={() => { if (remote.ctaUrl) Linking.openURL(remote.ctaUrl).catch(() => {}); }}
+        style={[styles.card, { backgroundColor: '#150C33', borderColor: 'rgba(249,168,38,0.35)' }]}
+      >
+        {remote.imageUrl ? (
+          <Image source={{ uri: remote.imageUrl }} style={styles.remoteImage} resizeMode="cover" />
+        ) : null}
+        <View style={styles.remoteOverlay} />
+        <View style={styles.remoteContent}>
+          <View style={[styles.badge, { borderColor: '#F9A826', backgroundColor: 'rgba(249,168,38,0.14)' }]}>
+            <Text style={[styles.badgeText, { color: '#F9A826' }]}>
+              {remote.kind === 'ramadan' ? 'RAMADAN' : 'FEATURED'}
+            </Text>
+          </View>
+          <Text style={[styles.startedTitle, { color: '#FFFFFF' }]} numberOfLines={2}>{remote.title}</Text>
+          {bodyText ? <Text style={[styles.startedBody, { color: 'rgba(255,255,255,0.82)' }]} numberOfLines={3}>{bodyText}</Text> : null}
+          {remote.ctaLabel ? (
+            <View style={styles.remoteCta}><Text style={styles.remoteCtaText}>{remote.ctaLabel}</Text></View>
+          ) : null}
+        </View>
+      </TouchableOpacity>
+    );
+  }
   const startLabel = countdown.started
     ? 'Ramadan 2027 is here'
     : `Starts: ${RAMADAN_START.toLocaleDateString('en-GB', {
@@ -184,6 +213,11 @@ const styles = StyleSheet.create({
   },
   startedTitle: { fontSize: 22, fontWeight: '900', color: GREEN },
   startedBody: { fontSize: 12, lineHeight: 18, color: '#4B5563', marginTop: 6 },
+  remoteImage: { ...StyleSheet.absoluteFillObject, borderRadius: 22 },
+  remoteOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(10,8,24,0.55)', borderRadius: 22 },
+  remoteContent: { padding: 4 },
+  remoteCta: { marginTop: 10, alignSelf: 'flex-start', backgroundColor: '#F9A826', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
+  remoteCtaText: { color: '#150C33', fontSize: 12, fontWeight: '800' },
 });
 
 export default FeaturedCard;

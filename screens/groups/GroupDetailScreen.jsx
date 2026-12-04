@@ -141,6 +141,10 @@ export const GroupDetailScreen = ({ route, navigation }) => {
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [membersLoading, setMembersLoading] = useState(false);
+  // True once this group's members have been read at least once (from the cache
+  // or the network). Until then the list shows skeletons instead of an empty
+  // page, which is what a cold open used to look like.
+  const [membersReady, setMembersReady] = useState(false);
 
   // Wake up logs and intentions
   const [wakeUpLogs, setWakeUpLogs] = useState([]);
@@ -228,12 +232,14 @@ export const GroupDetailScreen = ({ route, navigation }) => {
       }
       setMembers([...seen.values()]);
       setMembersLoading(false);
+      setMembersReady(true);
 
       // Add to module-level cache
       fetchedGroupsCache.add(groupId);
     } catch (err) {
       console.error("Error fetching group and members:", err);
       setMembersLoading(false);
+      setMembersReady(true);
     } finally {
       setLoading(false);
     }
@@ -1317,7 +1323,7 @@ export const GroupDetailScreen = ({ route, navigation }) => {
           return null;
         })()}
 
-        {membersLoading ? (
+        {!membersReady || membersLoading ? (
           <View style={{ paddingVertical: 8 }}>
             {/* Spinner at the top so a slow load still reads as "working", not
                 as an empty list. */}
