@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -27,7 +27,7 @@ import { db } from '../config/firebase';
 
 const RAMADAN_START = new Date('2027-02-08T00:00:00');
 
-const CARD_WIDTH = 268;
+const CARD_GAP = 12;
 const CARD_HEIGHT = 168;
 const CARD_HEIGHT_RAMADAN = 196;
 
@@ -90,7 +90,7 @@ const CountdownTile = ({ value, label }) => (
   </View>
 );
 
-const FeaturedCardItem = ({ item, onPress }) => {
+const FeaturedCardItem = ({ item, onPress, width }) => {
   const isRamadan = item.kind === 'ramadan';
   const body = htmlToText(item.body);
   const countdown = useRamadanCountdown(isRamadan);
@@ -104,7 +104,10 @@ const FeaturedCardItem = ({ item, onPress }) => {
     <TouchableOpacity
       activeOpacity={0.9}
       onPress={open}
-      style={[styles.card, { height: isRamadan ? CARD_HEIGHT_RAMADAN : CARD_HEIGHT }]}
+      style={[
+        styles.card,
+        { width: width || 268, height: isRamadan ? CARD_HEIGHT_RAMADAN : CARD_HEIGHT },
+      ]}
     >
       {item.imageUrl ? (
         <Image source={{ uri: item.imageUrl }} style={styles.image} resizeMode="cover" />
@@ -156,7 +159,33 @@ const FeaturedStrip = () => {
   const [config, setConfig] = useState(null);
   const [loaded, setLoaded] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
+  const [index, setIndex] = useState(0);
+  const [pausedByUser, setPausedByUser] = useState(false);
+  const scrollRef = useRef(null);
   const { width } = useWindowDimensions();
+
+  // Auto-advance every 3 seconds when there is more than one card. It pauses
+  // while the user is dragging and resumes a few seconds after they let go, so
+  // manual scrolling is never fought.
+  useEffect(() => {
+    if (pausedByUser) return undefined;
+    const count = items.filter((item) => isLive(item, Date.now())).length;
+    if (count < 2) return undefined;
+
+    const id = setInterval(() => {
+      setIndex((current) => {
+        const next = (current + 1) % count;
+        const cardWidth = Math.max(240, width - 32);
+        scrollRef.current?.scrollTo({
+          x: next * (cardWidth + CARD_GAP),
+          animated: true,
+        });
+        return next;
+      });
+    }, 3000);
+
+    return () => clearInterval(id);
+  }, [items, pausedByUser, width]);
 
   // Published cards appear without a force-stop: refetch on foreground.
   useEffect(() => {
@@ -206,18 +235,32 @@ const FeaturedStrip = () => {
   const live = items.filter((item) => isLive(item, now));
   if (live.length === 0) return null;
 
+  // One card fills the screen width, exactly like the other Home cards: the
+  // strip bleeds to the screen edge (marginHorizontal -16 cancels the Screen
+  // padding) and each card is the full content width with 16px gutters.
+  const cardWidth = Math.max(240, width - 32);
+
   return (
     <View style={styles.strip}>
       <ScrollView
+        ref={scrollRef}
         horizontal
         showsHorizontalScrollIndicator={false}
-        snapToInterval={CARD_WIDTH + 12}
+        snapToInterval={cardWidth + CARD_GAP}
         decelerationRate="fast"
-        contentContainerStyle={{ paddingHorizontal: 16, columnGap: 12 }}
+        disableIntervalMomentum
+        onScrollBeginDrag={() => setPausedByUser(true)}
+        onMomentumScrollEnd={(e) => {
+          const x = e.nativeEvent.contentOffset.x;
+          setIndex(Math.round(x / (cardWidth + CARD_GAP)));
+          setPausedByUser(false);
+        }}
+        scrollEventThrottle={16}
+        contentContainerStyle={{ paddingHorizontal: 16, columnGap: CARD_GAP }}
         style={{ width }}
       >
         {live.map((item) => (
-          <FeaturedCardItem key={item.id} item={item} />
+          <FeaturedCardItem key={item.id} item={item} width={cardWidth} />
         ))}
       </ScrollView>
     </View>
@@ -225,15 +268,14 @@ const FeaturedStrip = () => {
 };
 
 const styles = StyleSheet.create({
-  strip: { marginBottom: 16, marginHorizontal: -16 },
+  strip: { marginTop: 0, marginBottom: 12, marginHorizontal: -16 },
   card: {
-    width: CARD_WIDTH,
     borderRadius: 18,
     overflow: 'hidden',
     backgroundColor: '#0B0B1A',
     justifyContent: 'flex-end',
   },
-  image: { ...StyleSheet.absoluteFillObject, width: CARD_WIDTH, height: '100%' },
+  image: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
   imageFallback: { backgroundColor: '#14122A' },
   scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(8, 6, 20, 0.55)' },
   content: { padding: 14, rowGap: 6 },
@@ -247,11 +289,11 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   pillText: { color: '#F9A826', fontSize: 10, fontWeight: '900', letterSpacing: 0.8 },
-  title: { color: '#FFFFFF', fontSize: 18, fontWeight: '800' },
+  title: { color: '#FFFFFF', fontSize: 19, fontWeight: '900', letterSpacing: 0.1 },
   body: { color: 'rgba(255,255,255,0.82)', fontSize: 11.5, lineHeight: 15 },
   tiles: { flexDirection: 'row', columnGap: 6, marginTop: 2 },
   tile: {
-    minWidth: 38,
+    minWidth: 44,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: 'rgba(249, 168, 38, 0.45)',
@@ -259,9 +301,9 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     alignItems: 'center',
   },
-  tileValue: { color: '#FFFFFF', fontSize: 14, fontWeight: '900' },
+  tileValue: { color: '#FFFFFF', fontSize: 17, fontWeight: '900' },
   tileLabel: { color: '#F9A826', fontSize: 8, fontWeight: '800', letterSpacing: 0.6 },
-  startedText: { color: '#F9A826', fontSize: 12, fontWeight: '800' },
+  startedText: { color: '#F9A826', fontSize: 14, fontWeight: '900' },
   cta: {
     alignSelf: 'flex-start',
     backgroundColor: '#F9A826',
