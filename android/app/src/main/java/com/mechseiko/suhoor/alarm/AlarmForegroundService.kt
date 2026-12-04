@@ -38,10 +38,18 @@ class AlarmForegroundService : Service() {
     private val cutoffHandler = Handler(Looper.getMainLooper())
     private var cutoffRunnable: Runnable? = null
 
+    // Volume watchdog: while the alarm rings, the alarm stream is held at its
+    // maximum. Lowering it is what a half-asleep hand does to make the noise
+    // stop without dismissing anything, so the level is re-asserted until the
+    // service is dismissed.
+    private val volumeHandler = Handler(Looper.getMainLooper())
+    private var volumeRunnable: Runnable? = null
+
     companion object {
         private const val TAG = "AlarmForegroundService"
         private const val CHANNEL_ID = AlarmChannels.ID
         private const val NOTIFICATION_ID = AlarmChannels.NOTIFICATION_ID
+        private const val VOLUME_WATCH_INTERVAL_MS = 1000L
         const val ACTION_PLAY_ALARM = "com.mechseiko.suhoor.PLAY_ALARM"
         const val ACTION_STOP_ALARM = "com.mechseiko.suhoor.STOP_ALARM"
         const val EXTRA_ALARM_DATA = "alarm_data"
@@ -160,6 +168,87 @@ class AlarmForegroundService : Service() {
             // nothing to do
         }
         cutoffRunnable = null
+    }
+
+    /**
+     * Keeps the alarm at full volume for as long as it is ringing.
+     *
+     * The ring already raises the stream once, but a half-asleep hand reaching
+     * for the volume keys can drop it straight back down without dismissing
+     * anything — the alarm then "works" while being inaudible, which is the one
+     * failure this app exists to prevent. So the level is re-asserted once a
+     * second: if the stream is muted, unmute; if it is below maximum, set it
+     * back. It stops when the service stops — i.e. on PIN dismissal or at the
+     * suhoor cutoff — which is exactly the condition "he has not dismissed it".
+     *
+     * Deliberately not posted with FLAG_SHOW_UI: the point is to be loud, not to
+     * fight the user with a volume panel at 3am.
+     */
+    private fun startVolumeWatchdog() {
+        try {
+            stopVolumeWatchdog()
+            val watchdog = object : Runnable {
+                override fun run() {
+                    try {
+                        val audioManager =
+                            getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                        val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+                        if (max > 0) {
+                            val muted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                                audioManager.isStreamMute(AudioManager.STREAM_ALARM)
+                            } else {
+                                audioManager.getStreamVolume(AudioManager.STREAM_ALARM) == 0
+                            }
+
+                            if (muted) {
+                                try {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                                        audioManager.adjustStreamVolume(
+                                            AudioManager.STREAM_ALARM,
+                                            AudioManager.ADJUST_UNMUTE,
+                                            0
+                                        )
+                                    }
+                                } catch (e: Exception) {
+                                    Log.w(TAG, "Watchdog could not unmute: ${e.message}")
+                                }
+                            }
+
+                            val current = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
+                            if (current < max) {
+                                try {
+                                    audioManager.setStreamVolume(
+                                        AudioManager.STREAM_ALARM,
+                                        max,
+                                        0
+                                    )
+                                    Log.d(TAG, "Watchdog restored alarm volume $current -> $max")
+                                } catch (e: Exception) {
+                                    Log.w(TAG, "Watchdog could not raise the volume: ${e.message}")
+                                }
+                            }
+                        }
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Watchdog tick failed: ${e.message}")
+                    } finally {
+                        volumeHandler.postDelayed(this, VOLUME_WATCH_INTERVAL_MS)
+                    }
+                }
+            }
+            volumeRunnable = watchdog
+            volumeHandler.postDelayed(watchdog, VOLUME_WATCH_INTERVAL_MS)
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not start the volume watchdog: ${e.message}")
+        }
+    }
+
+    private fun stopVolumeWatchdog() {
+        try {
+            volumeRunnable?.let { volumeHandler.removeCallbacks(it) }
+        } catch (e: Exception) {
+            // nothing to do
+        }
+        volumeRunnable = null
     }
 
     private fun acquireWakeLock() {
@@ -342,6 +431,10 @@ class AlarmForegroundService : Service() {
                 Log.w(TAG, "Could not raise the alarm stream volume: ${e.message}")
             }
 
+            // From here until the alarm is dismissed or the cutoff passes, the
+            // stream is held at maximum even if the user lowers it.
+            startVolumeWatchdog()
+
             // Request audio focus on the STREAM_ALARM channel
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
@@ -433,6 +526,8 @@ class AlarmForegroundService : Service() {
             if (player == null) return
             val sessionId = player.audioSessionId
             if (sessionId == 0) return
+            // The alarm is being silenced: stop guarding the volume too.
+            stopVolumeWatchdog()
             releaseLoudnessBoost()
             loudnessEnhancer = LoudnessEnhancer(sessionId).apply {
                 setTargetGain(AlarmSounds.boostMb(soundName))
@@ -482,6 +577,8 @@ class AlarmForegroundService : Service() {
     }
 
     private fun stopAlarmSound() {
+        // The alarm is being silenced: stop guarding the volume too.
+        stopVolumeWatchdog()
         releaseLoudnessBoost()
         try {
             mediaPlayer?.let {

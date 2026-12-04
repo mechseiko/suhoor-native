@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { collection, getDocs, query, orderBy, doc, getDoc } from 'firebase/firestore';
 import { db } from '../config/firebase';
+import { AppState } from 'react-native';
 
 /**
  * Featured strip.
@@ -87,7 +88,22 @@ const FeaturedStrip = () => {
   const [items, setItems] = useState([]);
   const [config, setConfig] = useState(null);
   const [loaded, setLoaded] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
   const { width } = useWindowDimensions();
+
+  /**
+   * Refetch when the app comes back to the foreground.
+   *
+   * This used to run once at mount and never again, so a card published while
+   * the app was open never appeared — pull-to-refresh refreshes the dashboard
+   * stats, not this list — and a user had to force-stop the app to see it.
+   */
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') setRefreshTick((t) => t + 1);
+    });
+    return () => sub?.remove();
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -97,7 +113,7 @@ const FeaturedStrip = () => {
       // hide cards that are perfectly publishable.
       try {
         const configSnap = await getDoc(doc(db, 'app_config', 'featured'));
-        if (!cancelled && configSnap.exists()) setConfig(configSnap.data());
+        if (!cancelled) setConfig(configSnap.exists() ? configSnap.data() : null);
       } catch (e) {
         // No config document: treat as enabled.
       }
@@ -105,10 +121,15 @@ const FeaturedStrip = () => {
       try {
         const snap = await getDocs(query(collection(db, 'featured'), orderBy('priority', 'desc')));
         if (!cancelled) {
-          setItems(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+          const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          setItems(list);
+          console.log(`[featured] ${list.length} item(s) fetched`);
         }
       } catch (e) {
-        if (!cancelled) setItems([]);
+        if (!cancelled) {
+          setItems([]);
+          console.warn('[featured] read failed:', e?.message || e);
+        }
       } finally {
         if (!cancelled) setLoaded(true);
       }
@@ -117,7 +138,7 @@ const FeaturedStrip = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [refreshTick]);
 
   if (!loaded) return null;
   if (config && config.enabled === false) return null;
