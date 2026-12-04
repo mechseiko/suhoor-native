@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -8,33 +8,34 @@ import {
   Linking,
   ScrollView,
   useWindowDimensions,
+  AppState,
 } from 'react-native';
 import { collection, getDocs, query, orderBy, doc, getDoc } from 'firebase/firestore';
 import { db } from '../config/firebase';
-import { AppState } from 'react-native';
 
 /**
  * Featured strip.
  *
- * Every card comes from the `featured` collection — nothing is hardcoded, so the
- * strip is entirely managed from the admin dashboard: publish a card, edit it,
- * set its date window, or switch the whole section off.
+ * Cards come from the `featured` collection, managed entirely in the admin
+ * dashboard. `kind: 'ramadan'` gets the Ramadan treatment: the RAMADAN pill and
+ * a live D/H/M/S countdown to the first night. Once that moment passes the
+ * countdown is replaced by "Ramadan 2027 is here" — same card, no layout jump.
  *
- * `app_config/featured` holds `{ enabled, title }`. When that document is
- * missing the strip is on by default, because a fresh project should show the
- * cards it has; when it exists, `enabled: false` hides the section completely.
- *
- * There is no "Featured" label on the cards themselves: the content is the
- * label.
+ * The dashboard preview renders the identical markup, so what is reviewed before
+ * publishing is what appears on the phone.
  */
+
+const RAMADAN_START = new Date('2027-02-08T00:00:00');
 
 const CARD_WIDTH = 268;
 const CARD_HEIGHT = 168;
+const CARD_HEIGHT_RAMADAN = 196;
 
-/** Strips HTML so an admin-authored body can be shown as text natively. */
+const pad2 = (n) => String(Math.max(0, Math.floor(n))).padStart(2, '0');
+
 const htmlToText = (html) =>
   String(html || '')
-    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<br\s*\/?>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;/g, ' ')
     .replace(/&amp;/g, '&')
@@ -58,27 +59,93 @@ const isLive = (item, now) => {
   return true;
 };
 
+/** Remaining time to Ramadan, or `started: true` once it is here. */
+const useRamadanCountdown = (active) => {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!active) return undefined;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [active]);
+
+  return useMemo(() => {
+    const diff = RAMADAN_START.getTime() - now;
+    if (diff <= 0) return { started: true, d: '00', h: '00', m: '00', s: '00' };
+    const total = Math.floor(diff / 1000);
+    return {
+      started: false,
+      d: pad2(total / 86400),
+      h: pad2((total % 86400) / 3600),
+      m: pad2((total % 3600) / 60),
+      s: pad2(total % 60),
+    };
+  }, [now]);
+};
+
+const CountdownTile = ({ value, label }) => (
+  <View style={styles.tile}>
+    <Text style={styles.tileValue}>{value}</Text>
+    <Text style={styles.tileLabel}>{label}</Text>
+  </View>
+);
+
 const FeaturedCardItem = ({ item, onPress }) => {
+  const isRamadan = item.kind === 'ramadan';
   const body = htmlToText(item.body);
+  const countdown = useRamadanCountdown(isRamadan);
+
+  const open = () => {
+    if (item.ctaUrl) Linking.openURL(item.ctaUrl).catch(() => {});
+    onPress?.();
+  };
 
   return (
-    <TouchableOpacity activeOpacity={0.9} onPress={onPress} style={styles.card}>
+    <TouchableOpacity
+      activeOpacity={0.9}
+      onPress={open}
+      style={[styles.card, { height: isRamadan ? CARD_HEIGHT_RAMADAN : CARD_HEIGHT }]}
+    >
       {item.imageUrl ? (
         <Image source={{ uri: item.imageUrl }} style={styles.image} resizeMode="cover" />
       ) : (
         <View style={[styles.image, styles.imageFallback]} />
       )}
       <View style={styles.scrim} />
-      <View style={styles.cardText}>
-        <Text style={styles.cardTitle} numberOfLines={2}>
+
+      <View style={styles.content}>
+        {isRamadan ? (
+          <View style={styles.pill}>
+            <Text style={styles.pillText}>RAMADAN</Text>
+          </View>
+        ) : null}
+
+        <Text style={styles.title} numberOfLines={2}>
           {item.title}
         </Text>
-        {body ? (
-          <Text style={styles.cardBody} numberOfLines={2}>
+
+        {isRamadan ? (
+          countdown.started ? (
+            <Text style={styles.startedText}>Ramadan 2027 is here</Text>
+          ) : (
+            <View style={styles.tiles}>
+              <CountdownTile value={countdown.d} label="D" />
+              <CountdownTile value={countdown.h} label="H" />
+              <CountdownTile value={countdown.m} label="M" />
+              <CountdownTile value={countdown.s} label="S" />
+            </View>
+          )
+        ) : body ? (
+          <Text style={styles.body} numberOfLines={2}>
             {body}
           </Text>
         ) : null}
-        {item.ctaLabel ? <Text style={styles.cardCta}>{item.ctaLabel} ›</Text> : null}
+
+        {item.ctaLabel ? (
+          <View style={styles.cta}>
+            <Text style={styles.ctaText}>{item.ctaLabel}</Text>
+          </View>
+        ) : null}
       </View>
     </TouchableOpacity>
   );
@@ -91,13 +158,7 @@ const FeaturedStrip = () => {
   const [refreshTick, setRefreshTick] = useState(0);
   const { width } = useWindowDimensions();
 
-  /**
-   * Refetch when the app comes back to the foreground.
-   *
-   * This used to run once at mount and never again, so a card published while
-   * the app was open never appeared — pull-to-refresh refreshes the dashboard
-   * stats, not this list — and a user had to force-stop the app to see it.
-   */
+  // Published cards appear without a force-stop: refetch on foreground.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') setRefreshTick((t) => t + 1);
@@ -109,13 +170,11 @@ const FeaturedStrip = () => {
     let cancelled = false;
 
     (async () => {
-      // Section config and cards are independent: a failed config read must not
-      // hide cards that are perfectly publishable.
       try {
         const configSnap = await getDoc(doc(db, 'app_config', 'featured'));
         if (!cancelled) setConfig(configSnap.exists() ? configSnap.data() : null);
       } catch (e) {
-        // No config document: treat as enabled.
+        // Missing config means enabled.
       }
 
       try {
@@ -158,13 +217,7 @@ const FeaturedStrip = () => {
         style={{ width }}
       >
         {live.map((item) => (
-          <FeaturedCardItem
-            key={item.id}
-            item={item}
-            onPress={() => {
-              if (item.ctaUrl) Linking.openURL(item.ctaUrl).catch(() => {});
-            }}
-          />
+          <FeaturedCardItem key={item.id} item={item} />
         ))}
       </ScrollView>
     </View>
@@ -175,26 +228,49 @@ const styles = StyleSheet.create({
   strip: { marginBottom: 16, marginHorizontal: -16 },
   card: {
     width: CARD_WIDTH,
-    height: CARD_HEIGHT,
     borderRadius: 18,
     overflow: 'hidden',
-    backgroundColor: '#150C33',
+    backgroundColor: '#0B0B1A',
+    justifyContent: 'flex-end',
   },
-  image: { ...StyleSheet.absoluteFillObject, width: CARD_WIDTH, height: CARD_HEIGHT },
-  imageFallback: { backgroundColor: '#241A54' },
-  scrim: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(10, 8, 24, 0.42)',
+  image: { ...StyleSheet.absoluteFillObject, width: CARD_WIDTH, height: '100%' },
+  imageFallback: { backgroundColor: '#14122A' },
+  scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(8, 6, 20, 0.55)' },
+  content: { padding: 14, rowGap: 6 },
+  pill: {
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderColor: '#F9A826',
+    backgroundColor: 'rgba(249, 168, 38, 0.12)',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
   },
-  cardText: {
-    position: 'absolute',
-    left: 14,
-    right: 14,
-    bottom: 12,
+  pillText: { color: '#F9A826', fontSize: 10, fontWeight: '900', letterSpacing: 0.8 },
+  title: { color: '#FFFFFF', fontSize: 18, fontWeight: '800' },
+  body: { color: 'rgba(255,255,255,0.82)', fontSize: 11.5, lineHeight: 15 },
+  tiles: { flexDirection: 'row', columnGap: 6, marginTop: 2 },
+  tile: {
+    minWidth: 38,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(249, 168, 38, 0.45)',
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    paddingVertical: 4,
+    alignItems: 'center',
   },
-  cardTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
-  cardBody: { color: 'rgba(255,255,255,0.84)', fontSize: 11.5, lineHeight: 16, marginTop: 4 },
-  cardCta: { color: '#F9A826', fontSize: 12, fontWeight: '800', marginTop: 6 },
+  tileValue: { color: '#FFFFFF', fontSize: 14, fontWeight: '900' },
+  tileLabel: { color: '#F9A826', fontSize: 8, fontWeight: '800', letterSpacing: 0.6 },
+  startedText: { color: '#F9A826', fontSize: 12, fontWeight: '800' },
+  cta: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#F9A826',
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    marginTop: 2,
+  },
+  ctaText: { color: '#0B0B1A', fontSize: 12, fontWeight: '800' },
 });
 
 export default FeaturedStrip;
