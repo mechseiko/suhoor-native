@@ -5,6 +5,7 @@ import { db } from "../config/firebase";
 import { presentNotification } from "../services/notifications";
 import { useLanguage } from "../context/LanguageContext";
 import { publishCelebration } from "../utils/celebrationBus";
+import { publishInAppNotification } from "../utils/inAppBus";
 import {
   collection,
   query,
@@ -287,6 +288,11 @@ export function useGamification() {
               message: t('milestones.badgeUnlocked', { title: badgeInfo.title }),
               data: { type: 'badge', badgeId },
             });
+            publishInAppNotification({
+              icon: 'ribbon',
+              title: t('milestones.newBadge'),
+              message: t('milestones.badgeUnlocked', { title: badgeInfo.title }),
+            });
           }
         }
 
@@ -345,6 +351,13 @@ export function useGamification() {
                     level: updatedLevel.level,
                   }),
                   data: { type: 'level', level: updatedLevel.level },
+                });
+                publishInAppNotification({
+                  icon: 'sparkles',
+                  title: t('gamification.levelUp', {
+                    level: updatedLevel.level,
+                    name: updatedLevel.name,
+                  }),
                 });
               } catch (notifyError) {
                 console.warn('Could not notify the level up:', notifyError?.message);

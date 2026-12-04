@@ -11,6 +11,7 @@ import { COLLECTIONS } from '../../config/firestoreSchema';
 import { collection, query, where, getDocs, orderBy, limit, onSnapshot, doc, updateDoc } from 'firebase/firestore';
 import FastingPrompt from '../../components/FastingPrompt';
 import AudioModeWarning from '../../components/AudioModeWarning';
+import FeaturedCard from '../../components/FeaturedCard';
 import StatsCard from '../../components/StatsCard';
 import ProfileSidebar from '../../components/ProfileSidebar';
 import UpdateModal from '../../components/UpdateModal';
@@ -574,6 +575,8 @@ export const HomeScreen = ({ navigation }) => {
           loading={loading}
         />
       </View>
+
+      <FeaturedCard />
 
       <Card>
         <View style={styles.cardHeader}>
