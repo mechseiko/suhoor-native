@@ -26,18 +26,30 @@ const PasswordChecklist = ({ value = '', showWhenEmpty = false }) => {
   const { t } = useLanguage();
   if (!showWhenEmpty && !value) return null;
 
+  // i18next's second argument is an options object, not a default string, so the
+  // fallback is resolved explicitly: a missing translation (or one that comes
+  // back as the key itself) uses the English label.
+  const labelFor = (rule) => {
+    try {
+      const translated = t(rule.labelKey);
+      return translated && translated !== rule.labelKey ? translated : rule.label;
+    } catch (e) {
+      return rule.label;
+    }
+  };
+
   return (
-    <View style={styles.wrap} accessibilityRole="list">
+    <View style={styles.wrap}>
       {PASSWORD_RULES.map((rule) => {
         const met = rule.test(value);
         return (
-          <View key={rule.key} style={styles.row} accessibilityRole="listitem">
+          <View key={rule.key} style={styles.row}>
             <Ionicons
               name={met ? 'checkmark-circle' : 'ellipse-outline'}
               size={14}
               color={met ? '#10B981' : '#9CA3AF'}
             />
-            <Text style={[styles.label, met && styles.labelMet]}>{t(rule.labelKey, rule.label)}</Text>
+            <Text style={[styles.label, met && styles.labelMet]}>{labelFor(rule)}</Text>
           </View>
         );
       })}

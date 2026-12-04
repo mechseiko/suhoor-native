@@ -12,6 +12,7 @@ import AlarmOverlay from "./components/AlarmOverlay";
 import { AlarmPermissionGate } from "./components/AlarmPermissionGate";
 import { GamificationCelebrationHost } from "./components/GamificationCelebrationHost";
 import InAppBanner from "./components/InAppBanner";
+import ErrorBoundary from "./components/ErrorBoundary";
 import { WhatsNewModal } from "./components/UpdateModal";
 import { useWhatsNew } from "./hooks/useWhatsNew";
 import RootNavigator from "./navigation/RootNavigator";
@@ -126,7 +127,9 @@ export default function App() {
                       width: "100vw",
                     }}
                   >
-                    <RootNavigator />
+                    <ErrorBoundary>
+                      <RootNavigator />
+                    </ErrorBoundary>
                     <AlarmOverlay />
                     <FastingNotificationsManager />
                     <NetworkStatusNotification />
@@ -150,7 +153,9 @@ export default function App() {
               <LanguageProvider>
                 <AlarmProvider>
                   <View style={{ flex: 1, backgroundColor: "#FFFFFF" }}>
-                    <RootNavigator />
+                    <ErrorBoundary>
+                      <RootNavigator />
+                    </ErrorBoundary>
                     <WhatsNewGate />
                     <AlarmPermissionGate />
                     <AlarmOverlay />
