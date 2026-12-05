@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { collection, getDocs, query, orderBy, doc, getDoc } from 'firebase/firestore';
 import { db } from '../config/firebase';
+import RenderHtml from 'react-native-render-html';
 
 /**
  * Featured strip.
@@ -30,8 +31,8 @@ import { db } from '../config/firebase';
  */
 
 const CARD_GAP = 12;
-const CARD_HEIGHT = 152;
-const CARD_HEIGHT_COUNTDOWN = 176;
+const CARD_HEIGHT = 136;
+const CARD_HEIGHT_COUNTDOWN = 158;
 
 const pad2 = (n) => String(Math.max(0, Math.floor(n))).padStart(2, '0');
 
@@ -94,11 +95,39 @@ const CountdownTile = ({ value, label }) => (
 );
 
 const FeaturedCardItem = ({ item, width }) => {
+  // A countdown date always wins: the phone renders the ticking tiles natively,
+  // because HTML <script> never runs inside RenderHtml.
+  const htmlMode =
+    item.layout === 'html' &&
+    String(item.body || '').trim().length > 0 &&
+    !toMs(item.countdownTo);
   const targetMs = toMs(item.countdownTo);
   const countdown = useCountdown(targetMs, Boolean(targetMs));
   const body = htmlToText(item.body);
   const badge = String(item.badge || '').trim();
   const height = targetMs ? CARD_HEIGHT_COUNTDOWN : CARD_HEIGHT;
+
+  // "Body is the whole card": the admin's HTML *is* the design, so the app
+  // renders it verbatim and adds no chrome of its own. Nothing is duplicated,
+  // which is what happened when HTML was wrapped in the built-in card.
+  if (htmlMode) {
+    return (
+      <TouchableOpacity
+        activeOpacity={0.9}
+        onPress={() => {
+          if (item.ctaUrl) Linking.openURL(item.ctaUrl).catch(() => {});
+        }}
+        style={[styles.card, { width, height, paddingHorizontal: 12, paddingVertical: 10 }]}
+      >
+        <RenderHtml
+          source={{ html: item.body }}
+          contentWidth={width - 24}
+          baseStyle={styles.htmlBase}
+          tagsStyles={htmlTags}
+        />
+      </TouchableOpacity>
+    );
+  }
 
   return (
     <TouchableOpacity
@@ -255,7 +284,28 @@ const FeaturedStrip = () => {
   );
 };
 
+/**
+ * Tag defaults for HTML cards, so an admin block reads well without writing any
+ * CSS: white text on the dark card, sensible spacing, no default link blue.
+ */
+const htmlTags = {
+  p: { marginTop: 0, marginBottom: 6 },
+  div: { marginBottom: 4 },
+  b: { fontWeight: '900' },
+  strong: { fontWeight: '900' },
+  a: { color: '#F9A826', textDecorationLine: 'none' },
+  h1: { fontSize: 20, fontWeight: '900', marginTop: 0, marginBottom: 6 },
+  h2: { fontSize: 18, fontWeight: '900', marginTop: 0, marginBottom: 6 },
+  h3: { fontSize: 16, fontWeight: '800', marginTop: 0, marginBottom: 4 },
+  li: { marginBottom: 2 },
+};
+
 const styles = StyleSheet.create({
+  htmlBase: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    lineHeight: 18,
+  },
   strip: { marginTop: 0, marginBottom: 8, marginHorizontal: -16 },
   card: {
     borderRadius: 18,
@@ -266,7 +316,7 @@ const styles = StyleSheet.create({
   image: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
   imageFallback: { backgroundColor: '#14122A' },
   scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(8, 6, 20, 0.55)' },
-  content: { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 12, rowGap: 5 },
+  content: { paddingHorizontal: 12, paddingTop: 0, paddingBottom: 10, rowGap: 4 },
   pill: {
     alignSelf: 'flex-start',
     borderWidth: 1,
