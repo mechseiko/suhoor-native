@@ -142,15 +142,25 @@ const FeaturedCardItem = ({ item, width }) => {
         onPress={() => {
           if (item.ctaUrl) Linking.openURL(item.ctaUrl).catch(() => {});
         }}
-        style={[styles.card, { width, height, paddingHorizontal: 12, paddingVertical: 10 }]}
+        style={[styles.card, { width, height }]}
       >
-        <RenderHtml
-          source={{ html: item.body }}
-          contentWidth={width - 24}
-          baseStyle={styles.htmlBase}
-          renderers={htmlRenderers}
-          tagsStyles={htmlTags}
-        />
+        {/* Backgrounds cannot be painted from inside HTML on a phone, so the
+            Image field is drawn natively behind the markup. */}
+        {item.imageUrl ? (
+          <>
+            <Image source={{ uri: item.imageUrl }} style={styles.image} resizeMode="cover" />
+            <View style={styles.scrim} />
+          </>
+        ) : null}
+        <View style={{ paddingHorizontal: 12, paddingVertical: 10, zIndex: 1 }}>
+          <RenderHtml
+            source={{ html: item.body }}
+            contentWidth={width - 24}
+            baseStyle={styles.htmlBase}
+            renderers={htmlRenderers}
+            tagsStyles={htmlTags}
+          />
+        </View>
       </TouchableOpacity>
     );
   }
