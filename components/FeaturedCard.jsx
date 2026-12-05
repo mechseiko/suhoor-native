@@ -94,6 +94,31 @@ const CountdownTile = ({ value, label }) => (
   </View>
 );
 
+/**
+ * Native countdown pills, used when a body contains `<countdown to="…" />`.
+ *
+ * The phone cannot run the <script> that makes HTML countdowns tick, so a marker
+ * tag is rendered as real React instead: one input in the dashboard, a live
+ * countdown on the device.
+ */
+const NativeCountdown = ({ target }) => {
+  const targetMs = toMs(target);
+  const countdown = useCountdown(targetMs, Boolean(targetMs));
+  if (!targetMs) return null;
+
+  return (
+    <View style={styles.tiles}>
+      <CountdownTile value={countdown.d} label="D" />
+      <CountdownTile value={countdown.h} label="H" />
+      <CountdownTile value={countdown.m} label="M" />
+      <CountdownTile value={countdown.s} label="S" />
+    </View>
+  );
+};
+
+const htmlRenderers = {
+  countdown: ({ tnode }) => <NativeCountdown target={tnode?.attributes?.to} />,
+};
 const FeaturedCardItem = ({ item, width }) => {
   // A countdown date always wins: the phone renders the ticking tiles natively,
   // because HTML <script> never runs inside RenderHtml.
@@ -123,6 +148,7 @@ const FeaturedCardItem = ({ item, width }) => {
           source={{ html: item.body }}
           contentWidth={width - 24}
           baseStyle={styles.htmlBase}
+          renderers={htmlRenderers}
           tagsStyles={htmlTags}
         />
       </TouchableOpacity>
