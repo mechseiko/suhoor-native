@@ -241,8 +241,14 @@ export const AuthProvider = ({ children }) => {
       // Defence in depth: never allow a second account for an email that
       // already owns a profile (protects against legacy duplicates and the
       // case where the console setting is ever turned off).
+      //
+      // Only a *password* profile blocks a Google sign-in. A stale Google
+      // profile carrying a different uid is legacy data — the same Google
+      // identity always maps to one Firebase account, so blocking it signed the
+      // user straight back out to the sign-up screen while a different Google
+      // address worked fine.
       const duplicate = await findOtherProfileWithEmail(user.email, user.uid);
-      if (duplicate) {
+      if (duplicate && duplicate.authProvider === 'password') {
         await signOut(auth);
         if (Platform.OS !== 'web') {
           try {
@@ -252,6 +258,13 @@ export const AuthProvider = ({ children }) => {
         const conflict = new Error('This email already has an account.');
         conflict.code = 'auth/account-conflict';
         throw conflict;
+      }
+      if (duplicate) {
+        console.warn(
+          'Ignoring a legacy duplicate profile for this Google account:',
+          duplicate.id,
+          duplicate.authProvider
+        );
       }
 
       // Check if user profile exists in Firestore, if not create it.

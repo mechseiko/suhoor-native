@@ -31,8 +31,8 @@ import RenderHtml from 'react-native-render-html';
  */
 
 const CARD_GAP = 12;
-const CARD_HEIGHT = 136;
-const CARD_HEIGHT_COUNTDOWN = 158;
+// One height for every card, so a row of them lines up whatever the content.
+const CARD_HEIGHT = 158;
 
 const pad2 = (n) => String(Math.max(0, Math.floor(n))).padStart(2, '0');
 
@@ -130,7 +130,7 @@ const FeaturedCardItem = ({ item, width }) => {
   const countdown = useCountdown(targetMs, Boolean(targetMs));
   const body = htmlToText(item.body);
   const badge = String(item.badge || '').trim();
-  const height = targetMs ? CARD_HEIGHT_COUNTDOWN : CARD_HEIGHT;
+  const height = CARD_HEIGHT;
 
   // "Body is the whole card": the admin's HTML *is* the design, so the app
   // renders it verbatim and adds no chrome of its own. Nothing is duplicated,
