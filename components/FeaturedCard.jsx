@@ -208,12 +208,10 @@ const FeaturedStrip = () => {
 
   const now = Date.now();
   const live = items.filter((item) => isLive(item, now));
+  // Every card is the full content width, like the other Home cards.
+  const cardWidth = width - 32;
 
-  // One card fills the width, like every other Home card. Several use the
-  // narrower size so the next card peeks in and the row reads as scrollable.
-  const cardWidth = live.length === 1 ? width - 32 : Math.min(268, width - 64);
-
-  // Auto-advance every 3s when there is more than one card; dragging pauses it.
+  // Auto-advance every 5s when there is more than one card; dragging pauses it.
   useEffect(() => {
     if (pausedByUser || live.length < 2) return undefined;
     const step = cardWidth + CARD_GAP;
@@ -221,7 +219,7 @@ const FeaturedStrip = () => {
     const id = setInterval(() => {
       nextIndexRef.current = (nextIndexRef.current + 1) % live.length;
       scrollRef.current?.scrollTo({ x: nextIndexRef.current * step, animated: true });
-    }, 3000);
+    }, 5000);
 
     return () => clearInterval(id);
   }, [pausedByUser, live.length, cardWidth]);
@@ -268,7 +266,7 @@ const styles = StyleSheet.create({
   image: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
   imageFallback: { backgroundColor: '#14122A' },
   scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(8, 6, 20, 0.55)' },
-  content: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 12, rowGap: 5 },
+  content: { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 12, rowGap: 5 },
   pill: {
     alignSelf: 'flex-start',
     borderWidth: 1,
@@ -300,7 +298,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 5,
-    marginTop: 1,
+    marginTop: 10,
   },
   ctaText: { color: '#0B0B1A', fontSize: 12, fontWeight: '800' },
 });
