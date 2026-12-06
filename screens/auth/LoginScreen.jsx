@@ -208,6 +208,10 @@ export const LoginScreen = ({ navigation }) => {
         errorMessage = t('auth.userDisabled')
       } else if (errorCode === 'auth/too-many-requests') {
         errorMessage = t('auth.tooManyRequests')
+      } else if (errorCode === 'auth/missing-password') {
+        errorMessage = t('auth.wrongPassword')
+      } else if (errorCode === 'auth/operation-not-allowed') {
+        errorMessage = t('auth.loginError')
       } else if (errorCode === 'auth/network-request-failed') {
         errorMessage = t('auth.networkError')
       }
@@ -269,8 +273,10 @@ export const LoginScreen = ({ navigation }) => {
         errorMessage = t('auth.providerPasswordOnly')
       } else if (err.code === 'auth/account-conflict') {
         errorMessage = t('auth.accountConflict')
-      } else if (err.message) {
-        errorMessage = err.message
+      } else {
+        // Never surface a raw SDK message ("Firebase: Error (auth/...)"): it
+        // reads like a crash. Unknown codes fall back to the friendly line.
+        console.warn('Unmapped login error code:', errorCode, err?.message)
       }
 
       setError(errorMessage)

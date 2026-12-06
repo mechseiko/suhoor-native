@@ -227,7 +227,16 @@ export const SignupScreen = ({ navigation }) => {
         setError(t("auth.emailAlreadyLinkedToGoogle"));
       } else if (err.code === "auth/account-conflict") {
         setError(t("auth.accountConflict"));
+      } else if (err.code === "auth/network-request-failed") {
+        setError(t("auth.networkError"));
+      } else if (err.code === "auth/too-many-requests") {
+        setError(t("auth.tooManyRequests"));
+      } else if (err.code === "auth/weak-password") {
+        setError(t("auth.passwordMinLength"));
+      } else if (err.code === "auth/invalid-email") {
+        setError(t("auth.invalidEmail"));
       } else {
+        console.warn("Unmapped signup error code:", err?.code, err?.message);
         setError(t("auth.signupError"));
       }
     } finally {
