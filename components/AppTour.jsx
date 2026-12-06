@@ -173,9 +173,12 @@ export const AppTour = ({ children, tabBarRef }) => {
     }
     const cellW = frame.width / TAB_ICONS.length;
     const visual = layoutRtl ? TAB_ICONS.length - 1 - target.tab : target.tab;
+    // The measured tab frame starts at the bar's top edge, while the icon and
+    // label sit slightly lower - the hole used to sit above what it highlighted.
+    const TAB_HOLE_OFFSET_Y = 12;
     return {
       l: frame.x + cellW * visual + HOLE_PAD,
-      t: frame.y + HOLE_PAD,
+      t: frame.y + HOLE_PAD + TAB_HOLE_OFFSET_Y,
       w: cellW - HOLE_PAD * 2,
       h: frame.height - HOLE_PAD * 2,
     };
@@ -324,13 +327,25 @@ export const AppTour = ({ children, tabBarRef }) => {
   const renderControls = () => (
     <View style={styles.controlsRow}>
       {step > 0 && (
-        <TouchableOpacity style={styles.backBtn} onPress={() => goToStep(step - 1)}>
+        <TouchableOpacity
+          style={[
+            styles.backBtn,
+            {
+              backgroundColor: isDark
+                ? 'rgba(255, 255, 255, 0.14)'
+                : 'rgba(0, 0, 0, 0.06)',
+            },
+          ]}
+          onPress={() => goToStep(step - 1)}
+        >
           <Ionicons
             name={layoutRtl ? 'arrow-forward' : 'arrow-back'}
             size={18}
-            color="#FFFFFF"
+            color={isDark ? '#FFFFFF' : colors.text}
           />
-          <Text style={styles.backBtnText}>{t('common.back')}</Text>
+          <Text style={[styles.backBtnText, { color: isDark ? '#FFFFFF' : colors.text }]}>
+            {t('common.back')}
+          </Text>
         </TouchableOpacity>
       )}
       <TouchableOpacity
