@@ -133,9 +133,16 @@ export const RootNavigator = () => {
         return
       }
 
-      // Check both Firebase Auth and Firestore profile
-      const isAuthVerified = currentUser.emailVerified
-      const isProfileVerified = userProfile?.isVerified || false
+      // Check both Firebase Auth and Firestore profile.
+      //
+      // Google/federated accounts are verified by the provider, so the gate is
+      // for email/password accounts only: a Google sign-in must never be routed
+      // to a verification screen it cannot satisfy.
+      const isPasswordAccount =
+        currentUser?.providerData?.some((p) => p.providerId === 'password') === true;
+
+      const isAuthVerified = currentUser.emailVerified || !isPasswordAccount;
+      const isProfileVerified = userProfile?.isVerified || false;
 
       if (isAuthVerified || isProfileVerified) {
         persistVerified(currentUser.uid)
