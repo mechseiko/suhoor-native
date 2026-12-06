@@ -390,7 +390,7 @@ export const AlarmProvider = ({ children }) => {
   }, [scheduledAlarmTime, isAlarmActive]);
 
   const scheduleDailySuhoorAlarm = useCallback(
-    async (targetTime, label = 'Suhoor Wake Up') => {
+    async (targetTime, label = 'Suhoor Wake Up', options = {}) => {
       try {
         if (!targetTime) return false;
 
@@ -427,7 +427,7 @@ export const AlarmProvider = ({ children }) => {
             // Native side plays its own raw resource, so pass the resource
             // name (not the RN sound id) and the user's volume.
             const nativeSound = getAlarmSoundResourceName(
-              userProfile?.preferences?.alarmSound || 'default'
+              options.soundOverride || userProfile?.preferences?.alarmSound || 'default'
             );
             const nativeVolume =
               userProfile?.preferences?.soundEnabled === false

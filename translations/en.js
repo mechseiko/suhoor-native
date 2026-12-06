@@ -100,7 +100,7 @@ export const en = {
   "auth.passwordUppercase": "Password must include at least one uppercase letter.",
   "auth.passwordLowercase": "Password must include at least one lowercase letter.",
   "auth.passwordSpecial": "Password must include at least one special character.",
-  "auth.backToLogin": "Back to",
+  "auth.backToLogin": "Back to Login",
   "auth.verifyEmail": "Verify Email",
   "auth.confirmPassword": "Confirm Password",
   "auth.displayName": "Display Name",

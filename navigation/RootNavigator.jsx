@@ -227,7 +227,10 @@ export const RootNavigator = () => {
   return (
     <NavigationContainer ref={navigationRef} linking={deepLinking} style={navContainerStyle}>
       <View style={styles.container}>
-        {currentUser ? (
+        {/* Verification gate: an email/password account that has not
+            confirmed its address must not reach the tabs. Login enforces this
+            too, but the auth listener used to route straight in. */}
+        {currentUser && isVerified ? (
           <AppTour tabBarRef={tabBarRef}>
             <TabNavigator tabBarRef={tabBarRef} />
           </AppTour>

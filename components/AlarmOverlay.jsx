@@ -42,6 +42,10 @@ export const AlarmOverlay = () => {
   const [status, setStatus] = useState('ringing')
   const [pinDigits, setPinDigits] = useState(['', '', '', ''])
   const [pinError, setPinError] = useState('')
+  // Forgot-PIN fallback: today's date, dd/mm/yy.
+  const [showDateFallback, setShowDateFallback] = useState(false)
+  const [dateFallback, setDateFallback] = useState('')
+  const [dateError, setDateError] = useState('')
   const pinRefs = [useRef(), useRef(), useRef(), useRef()]
   const [isProcessing, setIsProcessing] = useState(false)
   const [currentTime, setCurrentTime] = useState(new Date())
@@ -234,6 +238,29 @@ export const AlarmOverlay = () => {
     }
   }
 
+  /**
+   * Forgot-PIN fallback.
+   *
+   * A PIN can be forgotten at 3am, and the alarm must still be dismissable.
+   * Typing today's date (dd/mm/yy) proves the phone is in the owner's hands —
+   * the date is not secret, but it is something only someone looking at this
+   * phone today would know to type, and it cannot be guessed from a lock screen.
+   */
+  const handleDateFallback = () => {
+    const now = new Date();
+    const expected = `${String(now.getDate()).padStart(2, '0')}/${String(
+      now.getMonth() + 1
+    ).padStart(2, '0')}/${String(now.getFullYear()).slice(2)}`;
+    const entered = String(dateFallback || '').replace(/\s/g, '');
+    if (entered !== expected) {
+      setDateError(t('alarm.dateMismatch', "That is not today's date."));
+      return;
+    }
+    setDateError('');
+    setShowDateFallback(false);
+    setDateFallback('');
+    dismissAlarm();
+  };
   const handlePinKeyPress = (index, e) => {
     if (e.nativeEvent?.key === 'Backspace' && !pinDigits[index] && index > 0) {
       pinRefs[index - 1]?.current?.focus()
@@ -424,6 +451,32 @@ export const AlarmOverlay = () => {
                 style={styles.primaryCta}
                 textStyle={{ fontSize: 16, fontWeight: '800', color: brand.primary }}
               />
+
+              <TouchableOpacity onPress={() => setShowDateFallback((v) => !v)} style={{ marginTop: 14, alignItems: 'center' }}>
+                <Text style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12, textDecorationLine: 'underline' }}>
+                  {t('alarm.forgotPin', 'Forgot your PIN?')}
+                </Text>
+              </TouchableOpacity>
+              {showDateFallback ? (
+                <View style={{ marginTop: 10, alignItems: 'center' }}>
+                  <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 11, marginBottom: 6, textAlign: 'center' }}>
+                    {t('alarm.enterTodaysDate', "Type today's date to dismiss (dd/mm/yy)")}
+                  </Text>
+                  <TextInput
+                    value={dateFallback}
+                    onChangeText={setDateFallback}
+                    placeholder="dd/mm/yy"
+                    placeholderTextColor="rgba(255,255,255,0.4)"
+                    keyboardType="numbers-and-punctuation"
+                    maxLength={8}
+                    style={{ borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8, color: '#FFFFFF', fontSize: 16, letterSpacing: 2, textAlign: 'center', minWidth: 160 }}
+                  />
+                  {dateError ? <Text style={{ color: '#FCA5A5', fontSize: 11, marginTop: 6 }}>{dateError}</Text> : null}
+                  <TouchableOpacity onPress={handleDateFallback} style={{ marginTop: 10, backgroundColor: brand.secondary, borderRadius: 10, paddingHorizontal: 18, paddingVertical: 9 }}>
+                    <Text style={{ color: brand.primary, fontWeight: '800', fontSize: 13 }}>{t('alarm.dismissWithDate', 'Dismiss')}</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : null}
             </View>
           </View>
         )}

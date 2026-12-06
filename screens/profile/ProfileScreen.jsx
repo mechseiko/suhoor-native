@@ -21,6 +21,7 @@ import {
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Text } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext";
+import { useAlarmState } from "../../context/AlarmContext";
 import { useTheme } from "../../context/ThemeContext";
 import { useNetwork } from "../../context/NetworkContext";
 import {
@@ -231,6 +232,21 @@ const ProfileScreen = ({ route }) => {
       await updateDoc(doc(db, COLLECTIONS.profiles, currentUser.uid), {
         "preferences.alarmSound": soundId,
       });
+
+      // The sound resource is baked into the alarm when it is armed, so a new
+      // choice only plays if the armed alarm is re-armed with it.
+      try {
+        const armedTime = await AsyncStorage.getItem("suhoor_daily_alarm_time");
+        if (armedTime && typeof scheduleDailySuhoorAlarm === "function") {
+          const at = new Date(armedTime);
+          if (!Number.isNaN(at.getTime()) && at.getTime() > Date.now()) {
+            await scheduleDailySuhoorAlarm(at, "Suhoor Wake Up", { soundOverride: soundId });
+          }
+        }
+      } catch (reararmError) {
+        console.warn("Could not re-arm with the new sound:", reararmError?.message || reararmError);
+      }
+
       showToast(t("profile.alarmSoundUpdated", "Alarm sound updated"), "success");
     } catch (err) {
       console.error("Failed to update alarm sound:", err);
