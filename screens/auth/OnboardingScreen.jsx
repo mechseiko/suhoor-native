@@ -1647,8 +1647,8 @@ export const OnboardingScreen = ({ onComplete }) => {
   });
   const [requirementError, setRequirementError] = useState("");
   const [fastingDefaults, setFastingDefaults] = useState({
-    sunnah: true,
-    whiteDays: true,
+    sunnah: false,
+    whiteDays: false,
     ramadan: true,
     dhulHijjah: true,
   });

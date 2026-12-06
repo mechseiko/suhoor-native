@@ -389,7 +389,7 @@ export const GroupSettingsScreen = ({ route, navigation }) => {
     const origin =
       typeof window !== 'undefined' && window.location?.origin
         ? window.location.origin
-        : 'https://suhoor-group.web.app';
+        : 'https://suhoorapp.cv';
     const link = `${origin}/groups?groupKey=${key}`;
     const prefix = t('groups.shareInviteMessage', "Join my group on Suhoor, Let's wake up for suhoor together:");
     const shareText = `${prefix} ${link}`;
