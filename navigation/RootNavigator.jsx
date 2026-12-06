@@ -11,7 +11,7 @@ import LogoLoader from '../components/LogoLoader'
 import NewUserSplash from '../components/NewUserSplash'
 import { db } from '../config/firebase'
 import { COLLECTIONS } from '../config/firestoreSchema'
-import { doc, getDoc, updateDoc } from 'firebase/firestore'
+import { doc, getDoc } from 'firebase/firestore'
 import { navigationRef } from '../services/NavigationService'
 import { useLanguage } from '../context/LanguageContext'
 import { useNetwork } from '../context/NetworkContext'
@@ -240,29 +240,6 @@ export const RootNavigator = () => {
             onCompleteOnboarding={async () => {
               await AsyncStorage.setItem('suhoor-onboarding-complete', 'true')
               setOnboardingComplete(true)
-
-              // Onboarding writes the PIN and the fasting defaults to the device.
-              // Nothing copied them to the profile, so the account kept whatever
-              // it had at signup (often nothing). Mirror them once, best effort.
-              try {
-                if (currentUser?.uid) {
-                  const pin = await AsyncStorage.getItem('suhoor_alarm_pin')
-                  const defaultsRaw = await AsyncStorage.getItem('onboarding_fasting_defaults')
-                  const patch = {}
-                  if (pin) patch.pin = pin
-                  if (defaultsRaw) {
-                    try {
-                      patch.fastingDefaults = JSON.parse(defaultsRaw)
-                    } catch (e) {}
-                  }
-                  if (Object.keys(patch).length > 0) {
-                    await updateDoc(doc(db, COLLECTIONS.profiles, currentUser.uid), patch)
-                    console.log('Onboarding choices saved to the profile:', Object.keys(patch).join(', '))
-                  }
-                }
-              } catch (e) {
-                console.warn('Could not save onboarding choices to the profile:', e?.message || e)
-              }
             }}
           />
         )}
