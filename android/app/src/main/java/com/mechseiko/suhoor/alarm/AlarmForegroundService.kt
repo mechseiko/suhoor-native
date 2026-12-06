@@ -49,7 +49,7 @@ class AlarmForegroundService : Service() {
         private const val TAG = "AlarmForegroundService"
         private const val CHANNEL_ID = AlarmChannels.ID
         private const val NOTIFICATION_ID = AlarmChannels.NOTIFICATION_ID
-        private const val VOLUME_WATCH_INTERVAL_MS = 1000L
+        private const val VOLUME_WATCH_INTERVAL_MS = 300L
         const val ACTION_PLAY_ALARM = "com.mechseiko.suhoor.PLAY_ALARM"
         const val ACTION_STOP_ALARM = "com.mechseiko.suhoor.STOP_ALARM"
         const val EXTRA_ALARM_DATA = "alarm_data"

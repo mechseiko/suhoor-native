@@ -112,8 +112,8 @@ export const TabNavigator = ({ tabBarRef }) => {
         name="HomeTab"
         component={HomeScreen}
         options={{
-          title: t('nav.dashboard', 'Overview'),
-          tabBarLabel: t('nav.dashboard', 'Overview'),
+          title: t('nav.home', 'Home'),
+          tabBarLabel: t('nav.home', 'Home'),
           headerShown: false,
         }}
       />

@@ -707,6 +707,28 @@ export const GroupDetailScreen = ({ route, navigation }) => {
 
     if (!result?.ok) return result;
 
+    // The cooldown record is owned by the client again: the backend may be
+    // asleep (free plan, spin-down), so relying on it to write this meant no
+    // record, no countdown and no cooldown at all. Written here, with the
+    // client's clock, and read back by checkBuzzEligibility before the next tap.
+    try {
+      await setDoc(
+        doc(db, COLLECTIONS.groupBuzzes, `${groupId}_${member.profiles.id}`),
+        {
+          group_id: groupId,
+          target_user_id: member.profiles.id,
+          buzzed_by_user_id: currentUser.uid,
+          buzzed_by_name: fromName,
+          group_name: group?.name || '',
+          timestamp: Date.now(),
+          buzzed_at: serverTimestamp(),
+        },
+        { merge: true }
+      );
+    } catch (e) {
+      console.warn('Could not write the buzz cooldown record:', e?.message || e);
+    }
+
     // group_buzzes keeps one doc per (group, member) — it is the cooldown
     // record, not a history. Append the event so counts and the admin feed are
     // real. Both writes happen only for a buzz the server accepted, so a

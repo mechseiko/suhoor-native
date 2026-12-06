@@ -152,14 +152,14 @@ export const FastingTimesScreen = ({ navigation }) => {
   const personalWakeUp = calculateWakeUpTime(suhoorTime, personalWakeUpMinutes);
 
   // --- LOCK LOGIC ---
-  // Locked from 12:00 Midnight until Suhoor ends.
+  // Locked from 2:00 AM until Suhoor ends: the night is still being decided
+  // between midnight and 2am, so the picker stays usable until then.
   const isPickerLocked = () => {
     if (!todayData?.time?.sahur || typeof todayData.time.sahur !== 'string' || !todayData.time.sahur.includes(':')) return false;
     
     const now = currentTime;
     const currentHour = now.getHours();
-    
-    if (currentHour >= 12) return false;
+    if (currentHour >= 2) return false;
 
     const [suhoorH, suhoorM] = todayData.time.sahur.split(':').map(Number);
     if (!Number.isFinite(suhoorH) || !Number.isFinite(suhoorM)) return false;
