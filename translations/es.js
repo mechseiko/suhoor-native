@@ -110,7 +110,7 @@ export const es = {
   "auth.signUpWithGoogle": "Registrarse con Google",
   "auth.googleSignInError": "Error al iniciar sesión con Google",
   "auth.googleSignUpError": "Error al registrarse con Google",
-  "auth.googleSignInCancelled": "Inicio de sesión cancelado",
+  "auth.googleSignInCancelled": "Se canceló el inicio de sesión con Google.",
   "auth.popupBlocked": "Ventana emergente bloqueada. Por favor permite ventanas emergentes.",
   "auth.emailAlreadyLinkedToGoogle": "Este correo electrónico ya está registrado con Google. Por favor inicia sesión con Google o vincula tu cuenta primero.",
   "auth.loginSuccess": "¡Inicio de sesión exitoso!",

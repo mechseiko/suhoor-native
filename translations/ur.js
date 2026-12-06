@@ -110,7 +110,7 @@ export const ur = {
   "auth.signUpWithGoogle": "گوگل کے ساتھ سائن اپ کریں",
   "auth.googleSignInError": "گوگل کے ساتھ سائن ان ناکام ہوا",
   "auth.googleSignUpError": "گوگل کے ساتھ سائن اپ ناکام ہوا",
-  "auth.googleSignInCancelled": "سائن ان منسوخ کر دیا گیا",
+  "auth.googleSignInCancelled": "گوگل سے سائن ان منسوخ کر دیا گیا۔",
   "auth.popupBlocked": "پاپ اپ بلاک کر دیا گیا ہے۔ براہ کرم پاپ اپس کی اجازت دیں۔",
   "auth.emailAlreadyLinkedToGoogle": "یہ ای میل پہلے سے گوگل کے ساتھ رجسٹر ہے۔ براہ کرم گوگل کے ساتھ سائن ان کریں یا پہلے اپنا اکاؤنٹ لنک کریں۔",
   "auth.loginSuccess": "لاگ ان کامیاب!",

@@ -112,7 +112,7 @@ export const en = {
   "auth.signUpWithGoogle": "Sign up with Google",
   "auth.googleSignInError": "Failed to sign in with Google",
   "auth.googleSignUpError": "Failed to sign up with Google",
-  "auth.googleSignInCancelled": "Sign-in cancelled",
+  "auth.googleSignInCancelled": "Google sign-in was cancelled.",
   "auth.popupBlocked": "Sign-in popup was blocked. Please allow popups.",
   "auth.emailAlreadyLinkedToGoogle": "This email already has a Google account. Use \"Sign in with Google\" instead.",
   "auth.loginSuccess": "Login successful!",

@@ -110,7 +110,7 @@ export const tr = {
   "auth.signUpWithGoogle": "Google ile Kayıt Ol",
   "auth.googleSignInError": "Google ile giriş başarısız",
   "auth.googleSignUpError": "Google ile kayıt başarısız",
-  "auth.googleSignInCancelled": "Giriş iptal edildi",
+  "auth.googleSignInCancelled": "Google ile giriş iptal edildi.",
   "auth.popupBlocked": "Açılır pencere engellendi. Lütfen açılır pencerelere izin verin.",
   "auth.emailAlreadyLinkedToGoogle": "Bu e-posta zaten Google ile kayıtlı. Lütfen Google ile giriş yapın veya önce hesabınızı bağlayın.",
   "auth.loginSuccess": "Giriş başarılı!",

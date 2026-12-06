@@ -200,7 +200,20 @@ export const AuthProvider = ({ children }) => {
       } else {
         // NATIVE MOBILE FLOW
         await GoogleSignin.hasPlayServices();
-        const response = await GoogleSignin.signIn();
+        let response;
+        try {
+          response = await GoogleSignin.signIn();
+        } catch (signInError) {
+          if (
+            signInError?.code === 'SIGN_IN_CANCELLED' ||
+            /cancel/i.test(signInError?.message || '')
+          ) {
+            const cancelled = new Error("Google sign-in was cancelled.");
+            cancelled.code = "auth/google-sign-in-cancelled";
+            throw cancelled;
+          }
+          throw signInError;
+        }
 
         // Handle different versions of the library
         const idToken = response.data?.idToken || response.idToken;
@@ -243,7 +256,7 @@ export const AuthProvider = ({ children }) => {
       // case where the console setting is ever turned off).
       //
       // Only a *password* profile blocks a Google sign-in. A stale Google
-      // profile carrying a different uid is legacy data — the same Google
+      // profile carrying a different uid is legacy data ï¿½ the same Google
       // identity always maps to one Firebase account, so blocking it signed the
       // user straight back out to the sign-up screen while a different Google
       // address worked fine.

@@ -110,7 +110,7 @@ export const fr = {
   "auth.signUpWithGoogle": "S'inscrire avec Google",
   "auth.googleSignInError": "Échec de la connexion avec Google",
   "auth.googleSignUpError": "Échec de l'inscription avec Google",
-  "auth.googleSignInCancelled": "Connexion annulée",
+  "auth.googleSignInCancelled": "La connexion Google a été annulée.",
   "auth.popupBlocked": "Fenêtre contextuelle bloquée. Veuillez autoriser les fenêtres contextuelles.",
   "auth.emailAlreadyLinkedToGoogle": "Ce courriel est déjà enregistré avec Google. Veuillez vous connecter avec Google ou lier votre compte d'abord.",
   "auth.loginSuccess": "Connexion réussie!",

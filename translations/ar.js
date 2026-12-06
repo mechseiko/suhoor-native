@@ -111,7 +111,7 @@ export const ar = {
   "auth.signUpWithGoogle": "التسجيل باستخدام Google",
   "auth.googleSignInError": "فشل تسجيل الدخول باستخدام Google",
   "auth.googleSignUpError": "فشل إنشاء الحساب باستخدام Google",
-  "auth.googleSignInCancelled": "تم إلغاء تسجيل الدخول",
+  "auth.googleSignInCancelled": "تم إلغاء تسجيل الدخول باستخدام Google.",
   "auth.popupBlocked": "تم حظر النافذة المنبثقة. يرجى السماح بالنوافذ المنبثقة.",
   "auth.emailAlreadyLinkedToGoogle": "هذا البريد الإلكتروني مسجل بالفعل باستخدام Google. يرجى تسجيل الدخول باستخدام Google أو ربط حسابك أولاً.",
   "auth.loginSuccess": "تم تسجيل الدخول بنجاح!",
