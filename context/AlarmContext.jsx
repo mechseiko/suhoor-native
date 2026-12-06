@@ -89,6 +89,7 @@ export const AlarmProvider = ({ children }) => {
 
   // Timestamp of the last dismissal; see DISMISS_GRACE_MS.
   const dismissedAtRef = useRef(0);
+  const dismissedAlarmIdRef = useRef(null);
 
   const clearAlarmTriggerRef = useRef(clearAlarmTrigger);
   useEffect(() => {
@@ -133,6 +134,19 @@ export const AlarmProvider = ({ children }) => {
           : null;
 
         if (trigger) {
+          // The same alarm must never present twice: a buzz that arrives later
+          // has its own alarmId and still shows.
+          if (
+            dismissedAlarmIdRef.current &&
+            trigger.alarmId &&
+            String(trigger.alarmId) === String(dismissedAlarmIdRef.current) &&
+            Date.now() - dismissedAtRef.current < 10 * 60 * 1000
+          ) {
+            try {
+              await clearAlarmTriggerRef.current?.();
+            } catch (e) {}
+            return;
+          }
           // A trigger only means "the alarm activity was opened", not "the
           // alarm is ringing". Tapping the alarm notification after dismissing
           // it opens MainActivity again with the same extra, which used to
@@ -656,6 +670,9 @@ export const AlarmProvider = ({ children }) => {
     // for a resume (which is exactly what happens when the user is navigated
     // back into the app) to revive the overlay they just dismissed.
     dismissedAtRef.current = Date.now();
+    try {
+      dismissedAlarmIdRef.current = alarmData?.alarmId || null;
+    } catch (e) {}
     setIsAlarmActive(false);
     setAlarmData(null);
     if (Platform.OS === 'android' && NativeModules?.AlarmBridge?.stopAlarmService) {
