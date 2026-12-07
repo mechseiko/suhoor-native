@@ -920,6 +920,8 @@ export const ar = {
   "home.deviceCheck_volumeTitle": "صوت المنبه منخفض",
   "home.deviceCheck_volumeDesc": "يعمل منبهك على مستوى صوت المنبه، وهو منفصل عن صوت الوسائط. ارفعه ليتمكن المنبه من إيقاظك.",
   "home.deviceCheck_dndAccessTitle": "اسمح للمنبه بتجاوز عدم الإزعاج",
+  "home.dndAccessTitle": "قد يكون منبهك صامتًا",
+  "home.dndAccessBody": "إذن عدم الإزعاج غير مفعّل، وقد يرفض أندرويد رفع صوت المنبه. اضغط للسماح.",
   "home.deviceCheck_dndAccessDesc": "بدون هذا الإذن يرفض أندرويد رفع الصوت أثناء تفعيل عدم الإزعاج، وقد يرن المنبه بصوت خافت. اسمح لسحور في إعدادات الوصول إلى عدم الإزعاج.",
   "home.deviceCheck_exactTitle": "المنبهات والتذكيرات معطّلة",
   "home.deviceCheck_exactDesc": "لا يستطيع سحور جدولة منبه دقيق، لذا لن يرن أي منبه.",

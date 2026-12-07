@@ -53,7 +53,17 @@ object AlarmCutoff {
     /** True when a cutoff is known and has already passed. */
     fun hasPassed(context: Context, now: Long = System.currentTimeMillis()): Boolean {
         val cutoff = get(context)
-        return cutoff > 0L && now >= cutoff
+        if (cutoff <= 0L) return false
+        if (now < cutoff) return false
+        // A cutoff that is more than twelve hours in the past belongs to an
+        // earlier night. Honouring it would suppress every later alarm
+        // silently, so a stale value is treated as "no cutoff".
+        val twelveHours = 12L * 60L * 60L * 1000L
+        if (now - cutoff > twelveHours) {
+            Log.d(TAG, "Ignoring a stale cutoff (" + (now - cutoff) / 3600000L + "h old)")
+            return false
+        }
+        return true
     }
 
     /**

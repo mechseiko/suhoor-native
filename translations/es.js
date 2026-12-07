@@ -920,6 +920,8 @@ export const es = {
   "home.deviceCheck_volumeTitle": "El volumen de la alarma es bajo",
   "home.deviceCheck_volumeDesc": "Tu alarma usa el control de volumen de alarma, separado del volumen multimedia. Súbelo para que pueda despertarte.",
   "home.deviceCheck_dndAccessTitle": "Permite que la alarma omita No molestar",
+  "home.dndAccessTitle": "Tu alarma puede estar en silencio",
+  "home.dndAccessBody": "El acceso a No molestar está desactivado, así que Android puede negarse a subir el volumen de la alarma. Toca para permitirlo.",
   "home.deviceCheck_dndAccessDesc": "Sin este acceso, Android se niega a subir el volumen mientras No molestar está activo y la alarma puede sonar baja. Permite Suhoor en el acceso a No molestar.",
   "home.deviceCheck_exactTitle": "Alarmas y recordatorios está desactivado",
   "home.deviceCheck_exactDesc": "Suhoor no puede programar una alarma exacta, así que no sonará ninguna.",
