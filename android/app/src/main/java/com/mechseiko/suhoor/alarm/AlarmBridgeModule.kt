@@ -619,6 +619,8 @@ class AlarmBridgeModule(reactContext: ReactApplicationContext) : ReactContextBas
         userId: String,
         groupId: String,
         buzzerId: String,
+        buzzerName: String,
+        groupName: String,
         promise: Promise
     ) {
         try {
@@ -644,7 +646,11 @@ class AlarmBridgeModule(reactContext: ReactApplicationContext) : ReactContextBas
                 triggerTime = triggerTime,
                 userId = userId,
                 groupId = groupId,
-                alarmType = "remote_buzz"
+                alarmType = "remote_buzz",
+                // Carried so the ring can say who is waking the user and from
+                // which group, instead of "A group member is buzzing you".
+                buzzerName = buzzerName,
+                groupName = groupName
             )
 
             if (success) {
@@ -827,8 +833,10 @@ class AlarmBridgeModule(reactContext: ReactApplicationContext) : ReactContextBas
                 return
             }
             val map = Arguments.createMap().apply {
-                putString("alarmId", trigger.first)
-                putString("alarmType", trigger.second)
+                putString("alarmId", trigger.alarmId)
+                putString("alarmType", trigger.alarmType)
+                putString("buzzerName", trigger.buzzerName)
+                putString("groupName", trigger.groupName)
             }
             promise.resolve(map)
         } catch (e: Exception) {

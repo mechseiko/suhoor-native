@@ -82,7 +82,9 @@ class AlarmManagerModule(private val context: Context) {
         groupId: String,
         alarmType: String = "wake_up",
         soundName: String = "",
-        volume: Float = -1f
+        volume: Float = -1f,
+        buzzerName: String = "",
+        groupName: String = ""
     ): Boolean {
         try {
             // Check if exact alarm permission is granted (Android 12+).
@@ -105,7 +107,9 @@ class AlarmManagerModule(private val context: Context) {
                 type = alarmType,
                 createdAt = System.currentTimeMillis(),
                 soundName = soundName,
-                volume = volume
+                volume = volume,
+                buzzerName = buzzerName,
+                groupName = groupName
             )
 
             // Persistence is bookkeeping, not part of scheduling. It happens
@@ -567,5 +571,12 @@ data class AlarmData(
     /** Raw resource name from utils/soundGenerator (e.g. "alarm_sound_pulse"). */
     val soundName: String = "",
     /** 0.0 - 1.0, or -1 to use full volume. */
-    val volume: Float = -1f
+    val volume: Float = -1f,
+    /**
+     * Who buzzed this device, and from which group. Empty for a wake-up alarm
+     * and for alarms written by older builds, so the UI can fall back to the
+     * generic wording instead of rendering a blank name.
+     */
+    val buzzerName: String = "",
+    val groupName: String = ""
 ) : java.io.Serializable

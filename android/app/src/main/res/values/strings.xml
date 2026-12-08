@@ -13,4 +13,6 @@
   <string name="alarm_type_default">Alarm</string>
   <string name="alarm_buzz_notification_title">You\'re Being Buzzed!</string>
   <string name="alarm_buzz_notification_text">A group member is buzzing you. Wake up and enter PIN to dismiss</string>
+    <string name="alarm_buzz_notification_text_named">%1$s from %2$s is waking you for Suhoor. Enter your PIN to dismiss.</string>
+    <string name="alarm_buzz_notification_text_from">%1$s is waking you for Suhoor. Enter your PIN to dismiss.</string>
 </resources>

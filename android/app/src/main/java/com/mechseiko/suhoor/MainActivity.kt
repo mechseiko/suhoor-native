@@ -44,9 +44,21 @@ class MainActivity : ReactActivity() {
    */
   private fun publishAlarmTrigger() {
     if (intent?.getBooleanExtra("alarm_trigger", false) == true) {
+      // The alarm's own payload carries who buzzed and from which group; the
+      // intent extras only carry its id and type.
+      val alarmDataJson = intent?.getStringExtra("alarm_data")
+      val alarmData = try {
+        if (alarmDataJson.isNullOrEmpty()) null
+        else com.google.gson.Gson()
+          .fromJson(alarmDataJson, com.mechseiko.suhoor.alarm.AlarmData::class.java)
+      } catch (e: Exception) {
+        null
+      }
       AlarmTriggerBus.set(
-        intent?.getStringExtra("alarm_id"),
-        intent?.getStringExtra("alarm_type")
+        intent?.getStringExtra("alarm_id") ?: alarmData?.id,
+        intent?.getStringExtra("alarm_type") ?: alarmData?.type,
+        alarmData?.buzzerName.orEmpty(),
+        alarmData?.groupName.orEmpty()
       )
     }
   }

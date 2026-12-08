@@ -55,7 +55,11 @@ export const AlarmOverlay = () => {
   const ringAnim2 = useRef(new Animated.Value(0.6)).current
 
   const visible = isAlarmActive
-  const isBuzz = false // Buzzes now use native Android alarm with PIN
+  // Buzzes ring through the same native alarm path as wake-ups, so the card is
+  // told which kind it is by the alarm data rather than assumed.
+  const isBuzz = alarmData?.type === 'remote_buzz' || alarmData?.type === 'buzz';
+  const buzzerName = alarmData?.buzzerName || '';
+  const groupName = alarmData?.groupName || '';
 
   // Clock tick
   useEffect(() => {
@@ -440,11 +444,22 @@ export const AlarmOverlay = () => {
               <Text style={styles.clockDisplay}>{timeString}</Text>
 
               <Text variant="hero" style={styles.mainTitle}>
-                {t('alarm.timeForSuhoor', 'Time for Suhoor')}
+                {isBuzz
+                  ? t('alarm.beingBuzzed', "You're Being Buzzed!")
+                  : t('alarm.timeForSuhoor', 'Time for Suhoor')}
               </Text>
 
               <Text variant="bodyLg" style={styles.subtitle}>
-                {t('alarm.riseForSuhoor', 'Wake up for Sahur and your blessed fast')}
+                {isBuzz
+                  ? buzzerName && groupName
+                    ? t('alarm.buzzMessage', {
+                        name: buzzerName,
+                        group: groupName,
+                      })
+                    : buzzerName
+                    ? t('alarm.buzzMessageNoGroup', { name: buzzerName })
+                    : t('alarm.buzzGeneric', 'A group member is waking you for Suhoor.')
+                  : t('alarm.riseForSuhoor', 'Wake up for Sahur and your blessed fast')}
               </Text>
             </View>
 

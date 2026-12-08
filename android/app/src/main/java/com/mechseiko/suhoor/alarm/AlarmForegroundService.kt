@@ -314,7 +314,7 @@ class AlarmForegroundService : Service() {
             getString(R.string.alarm_notification_title)
         }
         val message = if (alarmData?.type == "remote_buzz") {
-            getString(R.string.alarm_buzz_notification_text)
+            buzzNotificationText(alarmData)
         } else {
             getString(R.string.alarm_notification_text)
         }
@@ -641,5 +641,22 @@ class AlarmForegroundService : Service() {
         stopAlarmSound()
         stopVibration()
         releaseWakeLock()
+    }
+
+    /**
+     * "A group member" is what you get when the alarm carries no names. Buzzes
+     * created by this build carry the sender and group, so the ring says who is
+     * waking the user instead of addressing them like a stranger.
+     */
+    private fun buzzNotificationText(alarmData: AlarmData?): String {
+        val name = alarmData?.buzzerName?.trim().orEmpty()
+        val group = alarmData?.groupName?.trim().orEmpty()
+        return when {
+            name.isNotEmpty() && group.isNotEmpty() ->
+                getString(R.string.alarm_buzz_notification_text_named, name, group)
+            name.isNotEmpty() ->
+                getString(R.string.alarm_buzz_notification_text_from, name)
+            else -> getString(R.string.alarm_buzz_notification_text)
+        }
     }
 }

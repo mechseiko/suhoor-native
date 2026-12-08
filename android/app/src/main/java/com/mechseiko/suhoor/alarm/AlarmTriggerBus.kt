@@ -16,30 +16,40 @@ package com.mechseiko.suhoor.alarm
  */
 object AlarmTriggerBus {
 
-    private var pendingAlarmId: String? = null
-    private var pendingAlarmType: String? = null
+    /**
+     * One pending alarm. The names are carried through so JS can say who is
+     * waking the user and from which group; they are empty for a wake-up alarm.
+     */
+    data class Trigger(
+        val alarmId: String?,
+        val alarmType: String?,
+        val buzzerName: String = "",
+        val groupName: String = ""
+    )
+
+    private var pending: Trigger? = null
 
     @Synchronized
-    fun set(alarmId: String?, alarmType: String?) {
-        pendingAlarmId = alarmId
-        pendingAlarmType = alarmType
+    fun set(
+        alarmId: String?,
+        alarmType: String?,
+        buzzerName: String = "",
+        groupName: String = ""
+    ) {
+        pending = Trigger(alarmId, alarmType, buzzerName, groupName)
     }
 
     /** True while a trigger is waiting for JS to show the PIN overlay. */
     @Synchronized
-    fun hasPending(): Boolean = pendingAlarmId != null || pendingAlarmType != null
+    fun hasPending(): Boolean = pending != null
 
     /** Reads the trigger without consuming it. */
     @Synchronized
-    fun peek(): Pair<String?, String?>? {
-        if (pendingAlarmId == null && pendingAlarmType == null) return null
-        return pendingAlarmId to pendingAlarmType
-    }
+    fun peek(): Trigger? = pending
 
     /** Called by JS once the overlay is shown or the alarm is dismissed. */
     @Synchronized
     fun clear() {
-        pendingAlarmId = null
-        pendingAlarmType = null
+        pending = null
     }
 }

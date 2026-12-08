@@ -167,6 +167,9 @@ export const AlarmProvider = ({ children }) => {
             type: trigger.alarmType === 'remote_buzz' ? 'buzz' : 'wake_up_alarm',
             fromNative: true,
             alarmId: trigger.alarmId,
+            // Native carries these so the overlay can name the sender and group.
+            buzzerName: trigger.buzzerName || '',
+            groupName: trigger.groupName || '',
           });
           setIsAlarmActive(true);
           return;
@@ -212,7 +215,9 @@ export const AlarmProvider = ({ children }) => {
             alarmId,
             currentUser.uid,
             data.groupId || '',
-            data.fromUserId || ''
+            data.fromUserId || '',
+            data.fromUserName || data.fromName || '',
+            data.groupName || ''
           );
           if (success) {
             console.log('Native buzz alarm scheduled successfully');

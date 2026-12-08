@@ -209,13 +209,22 @@ export function useNativeAlarm() {
    * @param {string} buzzerId - User ID who sent the buzz
    * @returns {Promise<boolean>} - True if remote buzz was triggered successfully
    */
-  const triggerRemoteBuzz = async (alarmId, userId, groupId, buzzerId) => {
+  const triggerRemoteBuzz = async (
+    alarmId,
+    userId,
+    groupId,
+    buzzerId,
+    buzzerName = '',
+    groupName = ''
+  ) => {
     try {
       return await AlarmBridge.triggerRemoteBuzz(
         alarmId,
         userId,
         groupId,
-        buzzerId
+        buzzerId,
+        buzzerName,
+        groupName
       )
     } catch (error) {
       console.error('Error triggering remote buzz:', error)

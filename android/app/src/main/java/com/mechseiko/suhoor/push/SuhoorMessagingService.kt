@@ -68,7 +68,11 @@ class SuhoorMessagingService : FirebaseMessagingService() {
             createdAt = now,
             soundName = data["soundName"].orEmpty(),
             // Buzzes always ring at full volume; a friend is trying to wake you.
-            volume = 1.0f
+            volume = 1.0f,
+            // The push carries who buzzed and from where; without it the ring
+            // can only say "a group member".
+            buzzerName = data["fromUserName"].orEmpty(),
+            groupName = data["groupName"].orEmpty()
         )
 
         // Explicit broadcast: same receiver, same foreground service, same
