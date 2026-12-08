@@ -149,8 +149,9 @@ export const missedWakeUpDoc = ({ userId, groupId, reason = 'did_not_wake_up' })
 })
 
 export const DEFAULT_FASTING_DEFAULTS = {
-  sunnah: true,
-  whiteDays: true,
+  // Off by default: the prompt should ask, not assume, on ordinary days.
+  sunnah: false,
+  whiteDays: false,
   ramadan: true,
 }
 

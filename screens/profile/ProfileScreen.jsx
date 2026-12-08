@@ -1656,7 +1656,7 @@ const ProfileScreen = ({ route }) => {
                     </Text>
                   </View>
                   <Switch
-                    value={userProfile?.fastingDefaults?.sunnah ?? true}
+                    value={userProfile?.fastingDefaults?.sunnah ?? false}
                     onValueChange={async (val) => {
                       if (!currentUser?.uid) return;
                       try {
@@ -1670,7 +1670,7 @@ const ProfileScreen = ({ route }) => {
                       }
                     }}
                     trackColor={{ false: "#767577", true: Colors.primary }}
-                    thumbColor={(userProfile?.fastingDefaults?.sunnah ?? true) ? Colors.secondary : "#f4f3f4"}
+                    thumbColor={(userProfile?.fastingDefaults?.sunnah ?? false) ? Colors.secondary : "#f4f3f4"}
                   />
                 </View>
 
@@ -1684,7 +1684,7 @@ const ProfileScreen = ({ route }) => {
                     </Text>
                   </View>
                   <Switch
-                    value={userProfile?.fastingDefaults?.whiteDays ?? true}
+                    value={userProfile?.fastingDefaults?.whiteDays ?? false}
                     onValueChange={async (val) => {
                       if (!currentUser?.uid) return;
                       try {
@@ -1698,7 +1698,7 @@ const ProfileScreen = ({ route }) => {
                       }
                     }}
                     trackColor={{ false: "#767577", true: Colors.primary }}
-                    thumbColor={(userProfile?.fastingDefaults?.whiteDays ?? true) ? Colors.secondary : "#f4f3f4"}
+                    thumbColor={(userProfile?.fastingDefaults?.whiteDays ?? false) ? Colors.secondary : "#f4f3f4"}
                   />
                 </View>
 

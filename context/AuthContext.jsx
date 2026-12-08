@@ -304,9 +304,10 @@ export const AuthProvider = ({ children }) => {
       if (!profileExists) {
         let alarmPin = "";
         let fastingDefaults = {
-          sunnah: true,
-          whiteDays: true,
+          sunnah: false,
+          whiteDays: false,
           ramadan: true,
+          dhulHijjah: true,
         };
 
         try {

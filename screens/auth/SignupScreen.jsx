@@ -144,8 +144,8 @@ export const SignupScreen = ({ navigation }) => {
       // 2. Get alarm PIN, fasting defaults, and location from AsyncStorage (set during onboarding)
       let alarmPin = "";
       let fastingDefaults = {
-        sunnah: true,
-        whiteDays: true,
+        sunnah: false,
+        whiteDays: false,
         ramadan: true,
       };
       let onboardingLocation = null;

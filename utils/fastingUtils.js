@@ -125,8 +125,8 @@ export const getDefaultIntention = (date, preferences = {}) => {
   // defaults every switch to on, so an absent field reads as true here to match.
   const matches = [
     [isRamadan(date), fastingDefaults.ramadan ?? true],
-    [isMondayOrThursday(date), fastingDefaults.sunnah ?? true],
-    [isWhiteDay(date), fastingDefaults.whiteDays ?? true],
+    [isMondayOrThursday(date), fastingDefaults.sunnah ?? false],
+    [isWhiteDay(date), fastingDefaults.whiteDays ?? false],
     [isFirstNineDhulHijjah(date), fastingDefaults.dhulHijjah ?? true],
   ];
 
