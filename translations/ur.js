@@ -164,7 +164,6 @@ export const ur = {
   "groups.copyKey": "کلید کاپی کریں",
   "groups.copyMemberName": "ممبر کا نام کاپی کریں",
   "groups.detailEmail": "ای میل",
-  "groups.detailLocation": "مقام",
   "groups.detailMemberSince": "رکن از",
   "groups.detailWakeTime": "بیداری",
   "groups.detailStatus": "حالت",

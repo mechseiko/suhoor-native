@@ -165,7 +165,6 @@ export const ar = {
   "groups.copyKey": "نسخ المفتاح",
   "groups.copyMemberName": "نسخ اسم العضو",
   "groups.detailEmail": "البريد الإلكتروني",
-  "groups.detailLocation": "الموقع",
   "groups.detailMemberSince": "عضو منذ",
   "groups.detailWakeTime": "الاستيقاظ",
   "groups.detailStatus": "الحالة",

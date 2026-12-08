@@ -164,7 +164,6 @@ export const tr = {
   "groups.copyKey": "Anahtarı Kopyala",
   "groups.copyMemberName": "Üye adını kopyala",
   "groups.detailEmail": "E-posta",
-  "groups.detailLocation": "Konum",
   "groups.detailMemberSince": "Üyelik tarihi",
   "groups.detailWakeTime": "Uyanma",
   "groups.detailStatus": "Durum",

@@ -372,9 +372,6 @@ export const GroupDetailScreen = ({ route, navigation }) => {
 
     const rows = [];
     const email = profile.email || "";
-    const location = [profile.city, profile.state, profile.country]
-      .filter(Boolean)
-      .join(", ");
     const joinedRaw = member?.joined_at || member?.created_at || profile.createdAt;
     let joined = "";
     if (joinedRaw) {
@@ -396,7 +393,6 @@ export const GroupDetailScreen = ({ route, navigation }) => {
         : t("groups.notCheckedIn", "You haven't checked in");
 
     if (email) rows.push({ key: "email", label: t("groups.detailEmail", "Email"), value: email });
-    if (location) rows.push({ key: "location", label: t("groups.detailLocation", "Location"), value: location });
     if (joined) rows.push({ key: "joined", label: t("groups.detailMemberSince", "Member since"), value: joined });
     rows.push({
       key: "wake",

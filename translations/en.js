@@ -164,7 +164,6 @@ export const en = {
   "groups.copyKey": "Copy Key",
   "groups.copyMemberName": "Copy Member Name",
   "groups.detailEmail": "Email",
-  "groups.detailLocation": "Location",
   "groups.detailMemberSince": "Member since",
   "groups.detailWakeTime": "Wake-up",
   "groups.detailStatus": "Status",
