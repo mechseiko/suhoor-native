@@ -21,6 +21,7 @@ import {
   serverTimestamp,
   getDoc,
   collection,
+  documentId,
   query,
   where,
   getDocs,
@@ -38,7 +39,14 @@ import { copyToClipboard } from '../../utils/clipboard';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { uploadGroupPicture, deleteProfilePicture } from '../../services/cloudinary';
 
-export const GroupSettingsScreen = ({ route, navigation }) => {
+export // Settings are read again on every visit, which made re-entry show skeletons for
+// data that had not changed. This keeps the last painted state per group so the
+// screen can render immediately and refresh behind it.
+const settingsCache = new Map();
+/** Member profiles, shared across settings visits in one session. */
+const groupProfilesCache = new Map();
+
+const GroupSettingsScreen = ({ route, navigation }) => {
   const {
     groupId,
     groupName,
@@ -222,7 +230,23 @@ export const GroupSettingsScreen = ({ route, navigation }) => {
 
   const fetchGroupDetailsAndMembers = async () => {
     if (!groupId) return;
-    setLoading(true);
+    const cached = settingsCache.get(groupId);
+    if (cached) {
+      // Instant paint, then refresh quietly.
+      if (cached.group) {
+        setGroup(cached.group);
+        setEditedName(cached.group.name || groupName);
+        setOnlyAdminsEdit(cached.group.only_admins_edit ?? true);
+        setOnlyAdminsInvite(cached.group.only_admins_invite ?? false);
+        setOnlyAdminsBuzz(cached.group.only_admins_buzz ?? false);
+      }
+      setAllMembers(cached.members);
+      setIsAdmin(cached.isAdmin);
+      setPermissionsReady(true);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     try {
       // 1. Fetch Group document
       const groupRef = doc(db, COLLECTIONS.groups, groupId);
@@ -243,21 +267,52 @@ export const GroupSettingsScreen = ({ route, navigation }) => {
       const querySnapshot = await getDocs(q);
 
       const seen = new Map();
-      for (const docSnap of querySnapshot.docs) {
+      const memberDocs = querySnapshot.docs;
+
+      // One batched profile read for the list (ten ids per query) instead of a
+      // sequential getDoc per member, which is what made this screen crawl.
+      const ids = [...new Set(memberDocs.map((d) => d.data().user_id).filter(Boolean))];
+      const missing = ids.filter((id) => !groupProfilesCache.has(id));
+      for (let i = 0; i < missing.length; i += 10) {
+        const chunk = missing.slice(i, i + 10);
+        try {
+          const snap = await getDocs(
+            query(collection(db, COLLECTIONS.profiles), where(documentId(), 'in', chunk))
+          );
+          const found = new Set();
+          snap.forEach((d) => {
+            groupProfilesCache.set(d.id, { id: d.id, ...d.data() });
+            found.add(d.id);
+          });
+          chunk.forEach((id) => {
+            if (!found.has(id)) groupProfilesCache.set(id, null);
+          });
+        } catch (e) {
+          await Promise.all(
+            chunk.map(async (id) => {
+              try {
+                const snap = await getDoc(doc(db, COLLECTIONS.profiles, id));
+                groupProfilesCache.set(id, snap.exists() ? { id, ...snap.data() } : null);
+              } catch (inner) {
+                groupProfilesCache.set(id, null);
+              }
+            })
+          );
+        }
+      }
+
+      for (const docSnap of memberDocs) {
         const memberData = docSnap.data();
         if (!memberData.user_id) continue;
         const existing = seen.get(memberData.user_id);
         if (existing && existing.role === 'admin') continue;
 
-        const profileRef = doc(db, COLLECTIONS.profiles, memberData.user_id);
-        const profileSnap = await getDoc(profileRef);
+        const profile = groupProfilesCache.get(memberData.user_id);
 
         seen.set(memberData.user_id, {
           id: docSnap.id,
           ...memberData,
-          profiles: profileSnap.exists()
-            ? { id: profileSnap.id, ...profileSnap.data() }
-            : { id: memberData.user_id, display_name: 'Member' },
+          profiles: profile || { id: memberData.user_id, display_name: 'Member' },
         });
       }
 
@@ -265,18 +320,27 @@ export const GroupSettingsScreen = ({ route, navigation }) => {
       setAllMembers(memberArray);
 
       // Determine if current user is admin
+      let adminFlag = Boolean(cached?.isAdmin);
       if (currentUser) {
         if (data?.created_by === currentUser.uid) {
-          setIsAdmin(true);
+          adminFlag = true;
         } else {
           const currentMembership = memberArray.find(
             (m) => m.user_id === currentUser.uid || m.profiles?.id === currentUser.uid
           );
           if (currentMembership) {
-            setIsAdmin(currentMembership.role === 'admin');
+            adminFlag = currentMembership.role === 'admin';
           }
         }
+        setIsAdmin(adminFlag);
       }
+
+      // Remember what was painted, so the next visit renders immediately.
+      settingsCache.set(groupId, {
+        group: data || cached?.group || null,
+        members: memberArray,
+        isAdmin: adminFlag,
+      });
     } catch (err) {
       console.error('Error fetching group details & members:', err);
     } finally {

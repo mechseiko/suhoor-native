@@ -31,6 +31,7 @@ import { db } from "../../config/firebase";
 import { COLLECTIONS, wakeUpLogId } from "../../config/firestoreSchema";
 import {
   collection,
+  documentId,
   query,
   where,
   getDocs,
@@ -114,7 +115,50 @@ const MemberSkeleton = () => {
 };
 
 // Module-level cache (survives component unmounts)
-const fetchedGroupsCache = new Set();
+// Holds what the screen last painted, not just "we fetched this once". The old
+// Set made the second visit skip the fetch entirely, so the list stayed empty
+// behind a skeleton: the cache said "done" while the state was blank.
+const groupDetailCache = new Map();
+
+/** Profile cache for members, so reopening a group does not re-read them. */
+const profilesCache = new Map();
+
+/**
+ * Reads member profiles in batches instead of one sequential getDoc per member.
+ * Falls back to parallel single reads if the `in` query is unavailable.
+ */
+const fetchProfilesBatched = async (ids) => {
+  const unique = [...new Set((ids || []).filter(Boolean))];
+  const missing = unique.filter((id) => !profilesCache.has(id));
+  for (let i = 0; i < missing.length; i += 10) {
+    const chunk = missing.slice(i, i + 10);
+    try {
+      const snap = await getDocs(
+        query(collection(db, COLLECTIONS.profiles), where(documentId(), 'in', chunk))
+      );
+      const found = new Set();
+      snap.forEach((d) => {
+        profilesCache.set(d.id, { id: d.id, ...d.data() });
+        found.add(d.id);
+      });
+      chunk.forEach((id) => {
+        if (!found.has(id)) profilesCache.set(id, null);
+      });
+    } catch (e) {
+      await Promise.all(
+        chunk.map(async (id) => {
+          try {
+            const snap = await getDoc(doc(db, COLLECTIONS.profiles, id));
+            profilesCache.set(id, snap.exists() ? { id, ...snap.data() } : null);
+          } catch (inner) {
+            profilesCache.set(id, null);
+          }
+        })
+      );
+    }
+  }
+  return profilesCache;
+};
 
 export const GroupDetailScreen = ({ route, navigation }) => {
   const { groupId, groupName } = route.params;
@@ -190,55 +234,61 @@ export const GroupDetailScreen = ({ route, navigation }) => {
   const fetchGroupAndMembers = async () => {
     if (!currentUser || !groupId) return;
 
-    // Use module-level cache
-    if (fetchedGroupsCache.has(groupId)) {
+    // Paint the last known state immediately, then refresh in the background.
+    // A returning visitor sees the list at once instead of a skeleton.
+    const cached = groupDetailCache.get(groupId);
+    if (cached) {
+      setGroup(cached.group);
+      setMembers(cached.members);
+      setMembersReady(true);
+      setMembersLoading(false);
       setLoading(false);
-      return;
     }
 
     try {
       const groupRef = doc(db, COLLECTIONS.groups, groupId);
       const groupSnap = await getDoc(groupRef);
+      let groupData = cached?.group || null;
       if (groupSnap.exists()) {
-        const groupData = { id: groupSnap.id, ...groupSnap.data() };
+        groupData = { id: groupSnap.id, ...groupSnap.data() };
         setGroup(groupData);
         // Update the navigation header with the group picture
         navigation.setParams({ groupPicture: groupData.group_picture_url });
       }
 
-      setMembersLoading(true);
+      // Only show the skeleton when there is nothing to show.
+      if (!cached) setMembersLoading(true);
 
       const membersRef = collection(db, COLLECTIONS.groupMembers);
       const q = query(membersRef, where("group_id", "==", groupId));
       const querySnapshot = await getDocs(q);
 
       const seen = new Map();
-      for (const docSnap of querySnapshot.docs) {
+      const memberDocs = querySnapshot.docs;
+      await fetchProfilesBatched(memberDocs.map((d) => d.data().user_id));
+
+      for (const docSnap of memberDocs) {
         const member = docSnap.data();
         if (!member.user_id) continue;
         const existing = seen.get(member.user_id);
         if (existing && existing.role === "admin") continue;
 
-        const profileRef = doc(db, COLLECTIONS.profiles, member.user_id);
-        const profileSnap = await getDoc(profileRef);
-
-        if (profileSnap.exists()) {
+        const profile = profilesCache.get(member.user_id);
+        if (profile) {
           seen.set(member.user_id, {
             id: docSnap.id,
             ...member,
-            profiles: {
-              id: profileSnap.id,
-              ...profileSnap.data(),
-            },
+            profiles: profile,
           });
         }
       }
-      setMembers([...seen.values()]);
+      const nextMembers = [...seen.values()];
+      setMembers(nextMembers);
       setMembersLoading(false);
       setMembersReady(true);
 
-      // Add to module-level cache
-      fetchedGroupsCache.add(groupId);
+      // Remember what was painted, so the next visit is instant.
+      groupDetailCache.set(groupId, { group: groupData || cached?.group, members: nextMembers });
     } catch (err) {
       console.error("Error fetching group and members:", err);
       setMembersLoading(false);
@@ -256,29 +306,29 @@ export const GroupDetailScreen = ({ route, navigation }) => {
     const q = query(membersRef, where("group_id", "==", groupId));
 
     const unsubscribe = onSnapshot(q, async (snapshot) => {
-      if (fetchedGroupsCache.has(groupId)) { // Changed to module-level cache
-        const seen = new Map();
-        for (const docSnap of snapshot.docs) {
-          const member = docSnap.data();
-          if (!member.user_id) continue;
-          const existing = seen.get(member.user_id);
-          if (existing && existing.role === "admin") continue;
+      const docs = snapshot.docs;
+      await fetchProfilesBatched(docs.map((d) => d.data().user_id));
+      const seen = new Map();
+      for (const docSnap of docs) {
+        const member = docSnap.data();
+        if (!member.user_id) continue;
+        const existing = seen.get(member.user_id);
+        if (existing && existing.role === "admin") continue;
 
-          const profileRef = doc(db, COLLECTIONS.profiles, member.user_id);
-          const profileSnap = await getDoc(profileRef);
-
-          if (profileSnap.exists()) {
-            seen.set(member.user_id, {
-              id: docSnap.id,
-              ...member,
-              profiles: {
-                id: profileSnap.id,
-                ...profileSnap.data(),
-              },
-            });
-          }
+        const profile = profilesCache.get(member.user_id);
+        if (profile) {
+          seen.set(member.user_id, {
+            id: docSnap.id,
+            ...member,
+            profiles: profile,
+          });
         }
-        setMembers([...seen.values()]);
+      }
+      const nextMembers = [...seen.values()];
+      setMembers(nextMembers);
+      const cachedEntry = groupDetailCache.get(groupId);
+      if (cachedEntry) {
+        groupDetailCache.set(groupId, { ...cachedEntry, members: nextMembers });
       }
     }, (err) => {
       console.warn("Realtime members listener error:", err);
@@ -1084,7 +1134,7 @@ export const GroupDetailScreen = ({ route, navigation }) => {
               }
 
               // Clear cache so it refetches on next open
-              fetchedGroupsCache.delete(groupId);
+              groupDetailCache.delete(groupId);
 
               triggerToast(t('groups.memberRemoved'), "success");
               fetchGroupAndMembers();
