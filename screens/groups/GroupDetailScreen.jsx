@@ -151,6 +151,9 @@ export const GroupDetailScreen = ({ route, navigation }) => {
   const [memberIntentions, setMemberIntentions] = useState({});
   const [onlineMembers, setOnlineMembers] = useState([]);
   const [hasWokenUp, setHasWokenUp] = useState(false);
+  // The pill used to render "You haven't checked in" from default state while
+  // the logs and intention were still loading, so it flashed the wrong answer.
+  const [statusReady, setStatusReady] = useState(false);
   const [wantsToFast, setWantsToFast] = useState(true);
 
   // Buzz state & real-time cooldown tracking
@@ -410,8 +413,25 @@ export const GroupDetailScreen = ({ route, navigation }) => {
   const isCurrentUserAdmin =
     members.find((m) => m?.profiles?.id === currentUser?.uid)?.role === "admin";
 
+  const statusPulse = useRef(new Animated.Value(0.5)).current;
+
+  useEffect(() => {
+    if (statusReady) return undefined;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(statusPulse, { toValue: 1, duration: 700, useNativeDriver: true }),
+        Animated.timing(statusPulse, { toValue: 0.45, duration: 700, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [statusReady, statusPulse]);
+
   const fetchTodayLogsAndIntentions = useCallback(async () => {
     if (!currentUser || !groupId) return;
+    // A different group means a different answer: go back to the skeleton
+    // rather than showing the previous group's status while it loads.
+    setStatusReady(false);
     try {
       const today = new Date().toLocaleDateString("en-CA");
 
@@ -460,6 +480,10 @@ export const GroupDetailScreen = ({ route, navigation }) => {
       }
     } catch (err) {
       console.error("Error fetching logs and intentions:", err);
+    } finally {
+      // A failed read must still end the skeleton: an offline group should show
+      // a pill, not shimmer forever.
+      setStatusReady(true);
     }
   }, [groupId, currentUser, members]);
 
@@ -1333,7 +1357,21 @@ export const GroupDetailScreen = ({ route, navigation }) => {
         <View style={[styles.trackerHeader, { borderBottomColor: colors.border }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             {isStatusVisibleNow() ? (
-              !wantsToFast ? (
+              !statusReady ? (
+                <Animated.View
+                  accessible
+                  accessibilityLabel={t('common.loading', 'Loading')}
+                  style={{
+                    width: 118,
+                    height: 22,
+                    borderRadius: 11,
+                    backgroundColor: isDark
+                      ? 'rgba(255, 255, 255, 0.12)'
+                      : 'rgba(0, 0, 0, 0.08)',
+                    opacity: statusPulse,
+                  }}
+                />
+              ) : !wantsToFast ? (
                 <View style={[styles.inlineBadge, {
                   backgroundColor: isDark ? 'rgba(239, 68, 68, 0.15)' : 'rgba(239, 68, 68, 0.1)',
                   paddingVertical: 4,
