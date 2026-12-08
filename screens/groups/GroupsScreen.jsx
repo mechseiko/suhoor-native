@@ -80,6 +80,9 @@ export const GroupsScreen = ({ navigation, route }) => {
   const [wantsToFast, setWantsToFast] = useState(true)
 
   const [showPinModal, setShowPinModal] = useState(false)
+  // True only while the check-in itself is being written. `loading` belongs to
+  // the list; reusing it made the button read "Checking in..." on every load.
+  const [isCheckingIn, setIsCheckingIn] = useState(false)
   const [pinDigits, setPinDigits] = useState(['', '', '', ''])
   const [pinError, setPinError] = useState('')
   const pinRefs = [useRef(), useRef(), useRef(), useRef()]
@@ -272,10 +275,12 @@ export const GroupsScreen = ({ navigation, route }) => {
     fetchFastingIntention()
   }, [currentUser])
 
-  // Handle actual DB check-in (called AFTER PIN verification)
+  // Handle the check-in. The PIN is no longer part of this flow: pressing the
+  // button is the confirmation. The modal and its handlers stay in the file.
   const handleDirectCheckIn = async () => {
     if (!currentUser) return
-    setLoading(true)
+    if (isCheckingIn) return
+    setIsCheckingIn(true)
     try {
       const todayStr = new Date().toLocaleDateString('en-CA')
       const wakeUpTime = new Date().toISOString()
@@ -353,7 +358,7 @@ export const GroupsScreen = ({ navigation, route }) => {
       console.error('Error in check-in:', err)
       triggerToast(t('groups.checkInFailed'), 'error')
     } finally {
-      setLoading(false)
+      setIsCheckingIn(false)
     }
   }
 
@@ -827,13 +832,15 @@ export const GroupsScreen = ({ navigation, route }) => {
         <View style={styles.checkInBannerWrap}>
           <TouchableOpacity
             style={[styles.checkInBtn, { backgroundColor: colors.primary }]}
-            onPress={openPinModal}
-            disabled={loading}
+            onPress={handleDirectCheckIn}
+            disabled={isCheckingIn}
             activeOpacity={0.85}
           >
-            <Text style={styles.checkInBtnText}>
-              {loading ? t('groups.checkingIn') : t('groups.checkInBtn')}
-            </Text>
+            {isCheckingIn ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <Text style={styles.checkInBtnText}>{t('groups.checkInBtn')}</Text>
+            )}
           </TouchableOpacity>
         </View>
       )}
