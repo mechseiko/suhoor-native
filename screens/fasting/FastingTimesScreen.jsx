@@ -159,7 +159,10 @@ export const FastingTimesScreen = ({ navigation }) => {
     
     const now = currentTime;
     const currentHour = now.getHours();
-    if (currentHour >= 2) return false;
+    // Usable until 2am, locked from 2am until suhoor. The comparison was the
+    // other way round, which locked the picker at midnight while the copy said
+    // it stayed open until 2am.
+    if (currentHour < 2) return false;
 
     const [suhoorH, suhoorM] = todayData.time.sahur.split(':').map(Number);
     if (!Number.isFinite(suhoorH) || !Number.isFinite(suhoorM)) return false;
