@@ -559,7 +559,21 @@ export const GroupDetailScreen = ({ route, navigation }) => {
             timestamps[data.target_user_id] = timestamp;
           }
         });
-        setRecentBuzzTimestamps(timestamps);
+        // Merge rather than replace: a snapshot already in flight (or one
+        // triggered by another member's buzz) arrives without our optimistic
+        // stamp, and replacing the map would drop the button's cooldown.
+        setRecentBuzzTimestamps((prev) => {
+          const merged = { ...prev };
+          Object.entries(timestamps).forEach(([id, ts]) => {
+            merged[id] = Math.max(merged[id] || 0, ts || 0);
+          });
+          // Forget anything older than the long cooldown so the map cannot grow.
+          const cutoff = Date.now() - 10 * 60 * 1000;
+          Object.keys(merged).forEach((id) => {
+            if (!merged[id] || merged[id] < cutoff) delete merged[id];
+          });
+          return merged;
+        });
       },
       (err) => {
         console.error("Error listening to group buzzes:", err);
@@ -921,7 +935,9 @@ export const GroupDetailScreen = ({ route, navigation }) => {
     return isMemberInWakeUpWindow(member);
   };
 
-  const selectableMembers = members.filter((m) => isMemberBuzzable(m));
+  const selectableMembers = members.filter(
+    (m) => isMemberBuzzable(m) && getBuzzRemainingMs(m.profiles.id) <= 0
+  );
 
   const enterBulkMode = () => {
     setBulkMode(true);
@@ -953,7 +969,11 @@ export const GroupDetailScreen = ({ route, navigation }) => {
   };
 
   const handleRemoveMember = (member) => {
+    // The sheet only renders this for an admin, but the handler is the door:
+    // removing a member also writes a permanent exclusion that blocks rejoining.
+    if (!isCurrentUserAdmin) return;
     if (!member?.profiles) return;
+    if (member.profiles.id === currentUser?.uid) return;
     const targetUserId = member.profiles?.id || member.user_id;
     Alert.alert(
       t('groups.removeMemberTitle'),
@@ -1454,10 +1474,7 @@ export const GroupDetailScreen = ({ route, navigation }) => {
             </View>
 
             <View style={styles.actionModalOptions}>
-              {getMemberStatus(selectedMemberForAction) === "sleeping" &&
-                memberIntendsToFast(selectedMemberForAction) &&
-                selectedMemberForAction?.profiles?.id !== currentUser?.uid &&
-                isMemberInWakeUpWindow(selectedMemberForAction) && (
+              {isMemberBuzzable(selectedMemberForAction) && (
                   <TouchableOpacity
                     disabled={getBuzzRemainingMs(selectedMemberForAction?.profiles?.id) > 0}
                     style={[
