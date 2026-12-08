@@ -237,7 +237,7 @@ export const RootNavigator = () => {
         {/* Verification gate: an email/password account that has not
             confirmed its address must not reach the tabs. Login enforces this
             too, but the auth listener used to route straight in. */}
-        {currentUser && isVerified ? (
+        {currentUser && (isVerified || currentUser.emailVerified) ? (
           <AppTour tabBarRef={tabBarRef}>
             <TabNavigator tabBarRef={tabBarRef} />
           </AppTour>
