@@ -691,6 +691,15 @@ export const GroupDetailScreen = ({ route, navigation }) => {
    * @returns {Promise<{ok: boolean, reason?: string, remainingMs?: number}>}
    */
   const performBuzz = async (member) => {
+    // Lock the button the instant it is pressed, not when the write lands.
+    // The countdown was starting only after the request completed, so a fast
+    // tapper could fire several buzzes before it appeared.
+    const targetId = member?.profiles?.id;
+    const previousStamp = targetId ? recentBuzzTimestamps[targetId] : undefined;
+    if (targetId) {
+      setRecentBuzzTimestamps((prev) => ({ ...prev, [targetId]: Date.now() }));
+    }
+
     const fromName =
       userProfile?.display_name ||
       currentUser.displayName ||
@@ -705,7 +714,19 @@ export const GroupDetailScreen = ({ route, navigation }) => {
       getMemberWakeTimeMs(member)
     );
 
-    if (!result?.ok) return result;
+    if (!result?.ok) {
+      // Refused: the cooldown does not belong to this member, so give the
+      // button back (or restore whatever record was there before).
+      if (targetId) {
+        setRecentBuzzTimestamps((prev) => {
+          const next = { ...prev };
+          if (previousStamp) next[targetId] = previousStamp;
+          else delete next[targetId];
+          return next;
+        });
+      }
+      return result;
+    }
 
     // The cooldown record is owned by the client again: the backend may be
     // asleep (free plan, spin-down), so relying on it to write this meant no
@@ -1438,9 +1459,17 @@ export const GroupDetailScreen = ({ route, navigation }) => {
                 selectedMemberForAction?.profiles?.id !== currentUser?.uid &&
                 isMemberInWakeUpWindow(selectedMemberForAction) && (
                   <TouchableOpacity
-                    style={[styles.actionModalItem, { backgroundColor: colors.surfaceVariant }]}
+                    disabled={getBuzzRemainingMs(selectedMemberForAction?.profiles?.id) > 0}
+                    style={[
+                      styles.actionModalItem,
+                      { backgroundColor: colors.surfaceVariant },
+                      getBuzzRemainingMs(selectedMemberForAction?.profiles?.id) > 0 && { opacity: 0.55 },
+                    ]}
                     onPress={() => {
                       const m = selectedMemberForAction;
+                      // Same cooldown as the card button: the sheet is another
+                      // way into the same action and must not bypass it.
+                      if (getBuzzRemainingMs(m?.profiles?.id) > 0) return;
                       setShowMemberActionModal(false);
                       handleBuzzMember(m);
                     }}
@@ -1454,7 +1483,11 @@ export const GroupDetailScreen = ({ route, navigation }) => {
                       <Ionicons name="notifications" size={18} color={colors.secondary} />
                     </View>
                     <Text style={[styles.actionModalItemText, { color: colors.secondary }]}>
-                      {t('groups.buzzMemberWakeUp')}
+                      {getBuzzRemainingMs(selectedMemberForAction?.profiles?.id) > 0
+                        ? t('groups.buzzIn', {
+                            time: formatCountdown(getBuzzRemainingMs(selectedMemberForAction?.profiles?.id)),
+                          })
+                        : t('groups.buzzMemberWakeUp')}
                     </Text>
                   </TouchableOpacity>
                 )}

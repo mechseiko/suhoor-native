@@ -175,6 +175,7 @@ export const tr = {
   "groups.buzzGracePeriod": "{{name}} kişisinin alarmı henüz çaldı — 5 dakika bekleyip tekrar uyandırmayı deneyin.",
   "groups.buzzCooldownActive": "{{name}} şu anda başka bir üye tarafından uyandırılıyor ({{time}} kaldı).",
   "groups.buzzMemberWakeUp": "Üyeyi Uyandır",
+  "groups.buzzIn": "{{time}} sonra dürt",
   "groups.memberWokeUpToast": "{{name}} uyandı!",
   "groups.wakeUpAt": "{{time}} saatinde uyanıyor",
   "groups.loadingMembers": "Üyeler yükleniyor…",

@@ -175,6 +175,7 @@ export const es = {
   "groups.buzzGracePeriod": "La alarma de {{name}} acaba de sonar — espera 5 minutos e intenta despertarlo de nuevo.",
   "groups.buzzCooldownActive": "{{name}} está siendo despertado por otro miembro (quedan {{time}}).",
   "groups.buzzMemberWakeUp": "Despertar al miembro",
+  "groups.buzzIn": "Avisar en {{time}}",
   "groups.memberWokeUpToast": "¡{{name}} se despertó!",
   "groups.wakeUpAt": "Se despierta a las {{time}}",
   "groups.loadingMembers": "Cargando miembros…",

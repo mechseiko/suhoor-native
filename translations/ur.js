@@ -175,6 +175,7 @@ export const ur = {
   "groups.buzzGracePeriod": "{{name}} کی الارم ابھی بجی ہے — 5 منٹ انتظار کریں پھر دوبارہ جگانے کی کوشش کریں۔",
   "groups.buzzCooldownActive": "{{name}} کو اس وقت دوسرے رکن جگا رہے ہیں ({{time}} باقی)۔",
   "groups.buzzMemberWakeUp": "رکن کو جگائیں",
+  "groups.buzzIn": "{{time}} بعد بز کریں",
   "groups.memberWokeUpToast": "{{name}} جاگ گئے!",
   "groups.wakeUpAt": "{{time}} پر جاگتے ہیں",
   "groups.loadingMembers": "اراکین لوڈ ہو رہے ہیں…",

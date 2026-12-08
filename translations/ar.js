@@ -176,6 +176,7 @@ export const ar = {
   "groups.buzzGracePeriod": "انطلق منبّه {{name}} للتو — انتظر 5 دقائق ثم حاول تنبيهه مرة أخرى.",
   "groups.buzzCooldownActive": "يقوم عضو آخر بتنبيه {{name}} حاليًا (يتبقى {{time}}).",
   "groups.buzzMemberWakeUp": "تنبيه للاستيقاظ",
+  "groups.buzzIn": "نبّه خلال {{time}}",
   "groups.memberWokeUpToast": "لقد استيقظ {{name}}!",
   "groups.wakeUpAt": "يستيقظ عند {{time}}",
   "groups.loadingMembers": "جارٍ تحميل الأعضاء…",
