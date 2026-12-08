@@ -1175,7 +1175,7 @@ const DndAccessStep = ({ onStatusChange }) => {
           marginBottom: 20,
         }}
       >
-        <Ionicons name="moon-outline" size={36} color={brand.primary} />
+        <Ionicons name="shield-checkmark-outline" size={36} color={brand.primary} />
       </View>
 
       <Text variant="hero" style={{ textAlign: "center", marginBottom: 10 }}>
