@@ -359,6 +359,68 @@ export const GroupDetailScreen = ({ route, navigation }) => {
     return "--:--";
   };
 
+  /**
+   * Everything worth knowing about a member, as label/value rows.
+   *
+   * The action sheet only offered "copy name". These are the fields the app
+   * actually stores on a profile plus the membership date, skipped when empty,
+   * so the sheet can show them and copy them in one go.
+   */
+  const getMemberDetailRows = (member) => {
+    const profile = member?.profiles;
+    if (!profile) return [];
+
+    const rows = [];
+    const email = profile.email || "";
+    const location = [profile.city, profile.state, profile.country]
+      .filter(Boolean)
+      .join(", ");
+    const joinedRaw = member?.joined_at || member?.created_at || profile.createdAt;
+    let joined = "";
+    if (joinedRaw) {
+      const d =
+        typeof joinedRaw === "string"
+          ? new Date(joinedRaw)
+          : joinedRaw?.toDate
+          ? joinedRaw.toDate()
+          : new Date(joinedRaw);
+      if (!Number.isNaN(d.getTime())) joined = d.toLocaleDateString();
+    }
+
+    const status = getMemberStatus(member);
+    const statusLabel =
+      status === "awake"
+        ? t("groups.checkedIn", "Checked in")
+        : status === "not_fasting"
+        ? t("groups.notFasting", "Not Fasting")
+        : t("groups.notCheckedIn", "You haven't checked in");
+
+    if (email) rows.push({ key: "email", label: t("groups.detailEmail", "Email"), value: email });
+    if (location) rows.push({ key: "location", label: t("groups.detailLocation", "Location"), value: location });
+    if (joined) rows.push({ key: "joined", label: t("groups.detailMemberSince", "Member since"), value: joined });
+    rows.push({
+      key: "wake",
+      label: t("groups.detailWakeTime", "Wake-up"),
+      value: getMemberWakeUpTime(member),
+    });
+    rows.push({ key: "status", label: t("groups.detailStatus", "Status"), value: statusLabel });
+
+    return rows;
+  };
+
+  const copyMemberDetails = async (member) => {
+    const profile = member?.profiles;
+    if (!profile) return;
+    const rows = getMemberDetailRows(member);
+    const lines = [
+      profile.display_name || profile.email?.split("@")[0] || "",
+      member?.role === "admin" ? t("groups.groupAdmin") : t("groups.member"),
+      ...rows.map((r) => `${r.label}: ${r.value}`),
+    ].filter(Boolean);
+    await copyToClipboard(lines.join("\n"));
+    triggerToast(t("groups.detailsCopied", "Member details copied"), "info");
+  };
+
   const isStatusVisibleNow = () => {
     if (!todayData?.time?.sahur) return false;
 
@@ -1512,6 +1574,32 @@ export const GroupDetailScreen = ({ route, navigation }) => {
             </View>
 
             <View style={styles.actionModalOptions}>
+              {/* What the profile actually holds, so the sheet is informative
+                  and not only a menu. Tap a row to copy just that value. */}
+              {getMemberDetailRows(selectedMemberForAction).length > 0 && (
+                <View style={[styles.memberDetails, { backgroundColor: colors.surfaceVariant }]}>
+                  {getMemberDetailRows(selectedMemberForAction).map((row) => (
+                    <TouchableOpacity
+                      key={row.key}
+                      style={styles.memberDetailRow}
+                      onPress={async () => {
+                        await copyToClipboard(row.value);
+                        triggerToast(t('groups.detailCopied', 'Copied'), 'info');
+                      }}
+                    >
+                      <Text style={[styles.memberDetailLabel, { color: colors.textSecondary }]}>
+                        {row.label}
+                      </Text>
+                      <Text
+                        style={[styles.memberDetailValue, { color: colors.text }]}
+                        numberOfLines={1}
+                      >
+                        {row.value}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
               {isMemberBuzzable(selectedMemberForAction) && (
                   <TouchableOpacity
                     disabled={getBuzzRemainingMs(selectedMemberForAction?.profiles?.id) > 0}
@@ -1549,12 +1637,8 @@ export const GroupDetailScreen = ({ route, navigation }) => {
 
               <TouchableOpacity
                 style={[styles.actionModalItem, { backgroundColor: colors.surfaceVariant }]}
-                onPress={async () => {
-                  const name = selectedMemberForAction?.profiles?.display_name || selectedMemberForAction?.profiles?.email || "";
-                  if (name) {
-                    await copyToClipboard(name);
-                    triggerToast(t('groups.nameCopied'), "info");
-                  }
+                onPress={() => {
+                  copyMemberDetails(selectedMemberForAction);
                   setShowMemberActionModal(false);
                 }}
               >
@@ -1566,7 +1650,9 @@ export const GroupDetailScreen = ({ route, navigation }) => {
                 >
                   <Ionicons name="copy-outline" size={18} color={colors.primary} />
                 </View>
-                <Text style={[styles.actionModalItemText, { color: colors.text }]}>{t('groups.copyMemberName')}</Text>
+                <Text style={[styles.actionModalItemText, { color: colors.text }]}>
+                  {t('groups.copyMemberDetails', 'Copy member details')}
+                </Text>
               </TouchableOpacity>
 
               {isCurrentUserAdmin && selectedMemberForAction?.profiles?.id !== currentUser?.uid && (
@@ -1828,6 +1914,29 @@ const styles = StyleSheet.create({
   },
   actionModalOptions: {
     rowGap: 10,
+  },
+  memberDetails: {
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    marginBottom: 2,
+  },
+  memberDetailRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    columnGap: 12,
+    paddingVertical: 7,
+  },
+  memberDetailLabel: {
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  memberDetailValue: {
+    flex: 1,
+    fontSize: 12.5,
+    fontWeight: "600",
+    textAlign: "right",
   },
   actionModalItem: {
     flexDirection: "row",
