@@ -242,17 +242,23 @@ export const AlarmOverlay = () => {
    * Forgot-PIN fallback.
    *
    * A PIN can be forgotten at 3am, and the alarm must still be dismissable.
-   * Typing today's date (dd/mm/yy) proves the phone is in the owner's hands —
+   * Typing today's date (dd/mm/yy) proves the phone is in the owner's hands ï¿½
    * the date is not secret, but it is something only someone looking at this
    * phone today would know to type, and it cannot be guessed from a lock screen.
    */
   const handleDateFallback = () => {
     const now = new Date();
-    const expected = `${String(now.getDate()).padStart(2, '0')}/${String(
-      now.getMonth() + 1
-    ).padStart(2, '0')}/${String(now.getFullYear()).slice(2)}`;
-    const entered = String(dateFallback || '').replace(/\s/g, '');
-    if (entered !== expected) {
+    const dd = String(now.getDate()).padStart(2, '0');
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const yy = String(now.getFullYear()).slice(2);
+    const yyyy = String(now.getFullYear());
+
+    // Accept 08/12/26, 08-12-26, 081226 and 08122026: at 3am nobody should have
+    // to remember which punctuation this screen wanted.
+    const entered = String(dateFallback || '').replace(/[^0-9]/g, '');
+    const matches =
+      entered === `${dd}${mm}${yy}` || entered === `${dd}${mm}${yyyy}`;
+    if (!matches) {
       setDateError(t('alarm.dateMismatch', "That is not today's date."));
       return;
     }
@@ -460,12 +466,12 @@ export const AlarmOverlay = () => {
               {showDateFallback ? (
                 <View style={{ marginTop: 10, alignItems: 'center' }}>
                   <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 11, marginBottom: 6, textAlign: 'center' }}>
-                    {t('alarm.enterTodaysDate', "Type today's date to dismiss (dd/mm/yy)")}
+                    {t('alarm.enterTodaysDate', "Type today's date to dismiss (dd/mm/yy or ddmmyy)")}
                   </Text>
                   <TextInput
                     value={dateFallback}
                     onChangeText={setDateFallback}
-                    placeholder="dd/mm/yy"
+                    placeholder="dd/mm/yy or ddmmyy"
                     placeholderTextColor="rgba(255,255,255,0.4)"
                     keyboardType="numbers-and-punctuation"
                     maxLength={8}
