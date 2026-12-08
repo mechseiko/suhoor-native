@@ -371,7 +371,6 @@ export const GroupDetailScreen = ({ route, navigation }) => {
     if (!profile) return [];
 
     const rows = [];
-    const email = profile.email || "";
     const joinedRaw = member?.joined_at || member?.created_at || profile.createdAt;
     let joined = "";
     if (joinedRaw) {
@@ -392,7 +391,6 @@ export const GroupDetailScreen = ({ route, navigation }) => {
         ? t("groups.notFasting", "Not Fasting")
         : t("groups.notCheckedIn", "You haven't checked in");
 
-    if (email) rows.push({ key: "email", label: t("groups.detailEmail", "Email"), value: email });
     if (joined) rows.push({ key: "joined", label: t("groups.detailMemberSince", "Member since"), value: joined });
     rows.push({
       key: "wake",
