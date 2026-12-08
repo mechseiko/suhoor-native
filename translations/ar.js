@@ -2,6 +2,8 @@
 // Translations for ar
 
 export const ar = {
+  "auth.verifyYourEmail": "تحقق من بريدك الإلكتروني",
+  "auth.verifySentTo": "أرسلنا رابطًا جديدًا إلى {{email}}. افتحه ثم سجّل الدخول مرة أخرى.",
   "app.name": "سحور",
   "onboarding.skip": "تخطي",
   "onboarding.next": "متابعة",

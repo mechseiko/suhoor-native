@@ -2,6 +2,8 @@
 // Translations for es
 
 export const es = {
+  "auth.verifyYourEmail": "Verifica tu correo",
+  "auth.verifySentTo": "Acabamos de enviar un nuevo enlace a {{email}}. Ábrelo y vuelve a iniciar sesión.",
   "app.name": "Suhoor",
   "onboarding.skip": "Omitir",
   "onboarding.next": "Continuar",

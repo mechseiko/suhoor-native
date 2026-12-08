@@ -2,6 +2,8 @@
 // Translations for tr
 
 export const tr = {
+  "auth.verifyYourEmail": "E-postanızı doğrulayın",
+  "auth.verifySentTo": "{{email}} adresine yeni bir bağlantı gönderdik. Açın ve tekrar giriş yapın.",
   "app.name": "Suhoor",
   "onboarding.skip": "Atla",
   "onboarding.next": "Devam et",

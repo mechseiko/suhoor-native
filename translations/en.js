@@ -2,6 +2,8 @@
 // Translations for en
 
 export const en = {
+  "auth.verifyYourEmail": "Verify your email",
+  "auth.verifySentTo": "We just sent a new link to {{email}}. Open it, then sign in again.",
   "app.name": "Suhoor",
   "hero.subtitle": "Wake Up for Suhoor in Groups",
   "nav.home": "Home",

@@ -2,6 +2,8 @@
 // Translations for ur
 
 export const ur = {
+  "auth.verifyYourEmail": "اپنا ای میل تصدیق کریں",
+  "auth.verifySentTo": "ہم نے {{email}} پر نیا لنک بھیجا ہے۔ اسے کھول کر دوبارہ سائن ان کریں۔",
   "app.name": "سحور",
   "onboarding.skip": "چھوڑیں",
   "onboarding.next": "جاری رکھیں",

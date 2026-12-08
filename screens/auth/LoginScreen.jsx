@@ -8,6 +8,7 @@ import AuthWrapper from '../../components/AuthWrapper'
 import { Button, Input, Text } from '../../components/ui'
 import { GoogleIcon } from '../../components/GoogleIcon'
 import { db } from '../../config/firebase'
+import { brand } from '../../theme'
 import { COLLECTIONS } from '../../config/firestoreSchema'
 import { doc, updateDoc, getDoc } from 'firebase/firestore'
 
@@ -46,6 +47,10 @@ export const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  // Set when an unverified account tries to sign in: we resend the link and
+  // show the verification screen, exactly as a fresh signup would.
+  const [verifySentTo, setVerifySentTo] = useState('')
+  const [resendCooldown, setResendCooldown] = useState(0)
   const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const { login, logout, signInWithGoogle } = useAuth()
@@ -176,8 +181,20 @@ export const LoginScreen = ({ navigation }) => {
 
       const { verified, profileData } = await checkVerification(user)
       if (!verified) {
+        // The old flow told the user to open a link that may be days old. Send a
+        // fresh one and take them to the verification screen instead.
+        try {
+          await sendEmailVerification(user, {
+            url: 'https://suhoor-group.web.app/login',
+            handleCodeInApp: true,
+          })
+          setResendCooldown(30)
+        } catch (sendErr) {
+          console.log('Could not resend the verification email:', sendErr?.code)
+        }
         await logout()
-        setError(t('auth.emailNotVerified'))
+        setVerifySentTo(email.trim())
+        setError('')
         return
       }
 
@@ -298,6 +315,65 @@ export const LoginScreen = ({ navigation }) => {
   const handleEmailChange = (val) => {
     emailTouchedRef.current = true
     setEmail(val)
+  }
+
+  // Verification screen for an account that signed in but has not confirmed its
+  // address. A fresh link was just sent, so the wording is present tense rather
+  // than "check an email you may have received days ago".
+  useEffect(() => {
+    if (!verifySentTo || resendCooldown <= 0) return undefined;
+    const id = setInterval(() => setResendCooldown((c) => (c > 0 ? c - 1 : 0)), 1000);
+    return () => clearInterval(id);
+  }, [verifySentTo, resendCooldown]);
+
+  if (verifySentTo) {
+    return (
+      <AuthWrapper
+        title={t('auth.verifyYourEmail', 'Verify your email')}
+        subtitle={t('auth.verifySentTo', { email: verifySentTo })}
+        error={error}
+      >
+        <View style={{ rowGap: 12 }}>
+          <TouchableOpacity
+            disabled={resendCooldown > 0}
+            onPress={async () => {
+              try {
+                // We signed the account out, so re-authenticate just long enough
+                // to ask Firebase for another link, then sign out again.
+                const cred = await login(verifySentTo, password);
+                await sendEmailVerification(cred.user, {
+                  url: 'https://suhoor-group.web.app/login',
+                  handleCodeInApp: true,
+                });
+                await logout();
+                setResendCooldown(30);
+                setError('');
+              } catch (e) {
+                setError(t('auth.verificationSignupFail', 'Could not send the email. Try again shortly.'));
+              }
+            }}
+            style={{
+              backgroundColor: resendCooldown > 0 ? '#9CA3AF' : brand.primary,
+              borderRadius: 12,
+              paddingVertical: 14,
+              alignItems: 'center',
+            }}
+          >
+            <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>
+              {resendCooldown > 0
+                ? t('auth.resendIn', { seconds: resendCooldown })
+                : t('auth.resendVerification', 'Resend the link')}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity onPress={() => { setVerifySentTo(''); setError(''); }} style={{ alignItems: 'center', paddingVertical: 8 }}>
+            <Text style={{ color: brand.primary, fontWeight: '700' }}>
+              {t('auth.backToLogin', 'Back to Login')}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </AuthWrapper>
+    );
   }
 
   const showCachedFlow = !!(cachedDisplayName || cachedEmail)
